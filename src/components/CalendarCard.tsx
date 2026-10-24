@@ -2,7 +2,7 @@ import { CalendarPlus } from "lucide-react";
 import { headers } from "next/headers";
 import { newCalendarLink } from "@/app/actions/member";
 import { ActionForm } from "./ActionForm";
-import { CopyButton } from "./CopyButton";
+import { CalendarButtons } from "./CalendarButtons";
 import { SubmitButton } from "./SubmitButton";
 
 /**
@@ -41,27 +41,15 @@ export async function CalendarCard({ token, isAdmin }: { token: string | null; i
         </ActionForm>
       ) : (
         <div className="space-y-4">
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-            <a
-              href={`https://calendar.google.com/calendar/render?cid=${encodeURIComponent(webcalUrl)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-primary"
-            >
-              Adaugă în Google Calendar
-            </a>
-            <a href={webcalUrl} className="btn btn-secondary">
-              Adaugă pe iPhone / Outlook
-            </a>
-            <CopyButton text={httpsUrl} />
-          </div>
+          <CalendarButtons httpsUrl={httpsUrl} webcalUrl={webcalUrl} />
           <details className="text-sm text-slate-700">
             <summary className="inline-flex min-h-9 cursor-pointer items-center font-semibold text-brand-800">Cum primesc memento-uri?</summary>
             <ul className="mt-2 list-disc space-y-1 pl-5">
-              <li><b>iPhone:</b> după abonare, memento-urile apar singure (seara dinainte și cu 2 ore înainte).</li>
+              <li><b>iPhone (aplicația Calendar):</b> memento-urile apar singure (seara dinainte și cu 2 ore înainte).</li>
+              <li><b>Android cu ICSx⁵:</b> memento-urile sunt preluate din calendar; le poți ajusta din setările abonamentului în ICSx⁵.</li>
               <li>
-                <b>Google Calendar:</b> Google ignoră memento-urile din calendarele abonate. Deschide Google Calendar pe calculator →
-                Setări → „Geneza Live” → Notificări și adaugă, de exemplu, „1 zi înainte”.
+                <b>Google Calendar:</b> Google ignoră memento-urile din calendarele abonate. Pe calculator: Google Calendar → Setări →
+                „Geneza Live” → Notificări și adaugă, de exemplu, „1 zi înainte”. Se aplică și pe telefon.
               </li>
               <li>Google actualizează calendarele abonate o dată la câteva ore; schimbările de ultim moment pot apărea mai târziu.</li>
             </ul>
