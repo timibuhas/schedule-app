@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  MEMBER
+  ADMIN
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  INACTIVE
+}
+
+enum Position {
+  CAMERA_1
+  CAMERA_2
+  CAMERA_3
+  DIRECTOR
+}
+
+enum SmsType {
+  REMINDER
+  WARNING
+  ADMIN_ALERT
+  NEW_MEMBER
+  TEST
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  phone        String       @unique
+  passwordHash String
+  role         Role         @default(MEMBER)
+  status       UserStatus   @default(PENDING)
+  /// May take the Live position (otherwise cameras only)
+  canDirect    Boolean      @default(false)
+  /// Secret for the personal calendar feed URL (calendar apps cannot log in)
+  calendarToken String?     @unique
+  createdAt    DateTime     @default(now())
+  assignments  Assignment[]
+  smsLogs      SmsLog[]
+}
+
+model Service {
+  id          String       @id @default(cuid())
+  /// Calendar day, stored as UTC midnight
+  date        DateTime     @db.Date
+  /// "HH:MM"
+  time        String
+  note        String?
+  assignments Assignment[]
+
+  @@unique([date, time])
+}
+
+/// Months whose default programmes were already generated, so admin deletions stay deleted.
+model ScheduleMonth {
+  key         String   @id // "YYYY-MM"
+  generatedAt DateTime @default(now())
+}
+
+model Assignment {
+  id         String   @id @default(cuid())
+  serviceId  String
+  service    Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  position   Position
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  byAdmin    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  @@unique([serviceId, position])
+  @@unique([serviceId, userId])
+}
+
+model SmsLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  phone     String
+  type      SmsType
+  /// Deduplication key, e.g. "REMINDER:2026-11-01:userId"
+  dedupeKey String?  @unique
+  message   String
+  ok        Boolean
+  response  String?
+  sentAt    DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+}
