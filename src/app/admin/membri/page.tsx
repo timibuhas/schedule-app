@@ -21,10 +21,7 @@ export default async function MembersPage() {
 
   return (
     <>
-      <PageHeader
-        title="Membri"
-        description={`${members.length} membri activi.`}
-      />
+      <PageHeader title="Membri" />
 
       {pending.length > 0 && (
         <section className="card border-amber-300 bg-amber-50/60">
@@ -82,10 +79,9 @@ export default async function MembersPage() {
       )}
 
       <section className="card">
-        <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-900">
+        <h2 className="mb-4 flex items-center gap-2 font-bold text-slate-900">
           <UserPlus className="size-5 text-brand-700" aria-hidden /> Adaugă membru
         </h2>
-        <p className="mb-4 text-sm text-slate-600">Contul este activ imediat. Comunică-i persoanei numele de utilizator și parola inițială.</p>
         <ActionForm action={addMember} feedback="inline" resetOnSuccess className="grid gap-3 sm:grid-cols-3">
           <Field label="Nume complet" name="name" required />
           <Field label="Nume de utilizator" name="username" autoCapitalize="none" spellCheck={false} placeholder="ex: ion.popescu" required />

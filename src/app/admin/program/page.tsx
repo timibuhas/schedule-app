@@ -41,7 +41,7 @@ export default async function AdminProgramPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <PageHeader title="Program" description="Programează membrii, gestionează programele și programul implicit." />
+      <PageHeader title="Program" />
       <Tabs
         active={tab}
         tabs={[
@@ -138,14 +138,7 @@ function AssignmentsTab({ data, today, showPast, tabHref }: { data: MonthData; t
         </details>
       </section>
 
-      {quota.directors === 0 && (
-        <Alert kind="warning">
-          Niciun membru nu poate fi pe poziția Live, așa că pozițiile Live nu pot fi ocupate.{" "}
-          <Link href="/admin/membri" className="font-semibold underline">Alege membrii pentru Live</Link>.
-        </Alert>
-      )}
       {freeAll === 0 && <Alert kind="success">Toate pozițiile din {monthName(data.monthKey)} sunt ocupate.</Alert>}
-      <p className="text-sm text-slate-600">Alege un nume din listă: modificarea se salvează automat.</p>
 
       {past.length > 0 && (
         <Link

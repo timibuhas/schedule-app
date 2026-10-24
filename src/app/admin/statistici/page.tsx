@@ -2,7 +2,7 @@ import { BarChart3 } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { requireAdmin } from "@/lib/auth";
-import { addMonths, capitalize, fromDayKey, monthKeyOf, monthLabel, monthName, todayKey } from "@/lib/dates";
+import { addMonths, capitalize, fromDayKey, monthKeyOf, monthName, todayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { POSITIONS } from "@/lib/positions";
 import { emptyCount } from "@/lib/quota";
@@ -37,14 +37,10 @@ export default async function StatsPage() {
   const avg = members.length ? Object.values(totals).reduce((s, t) => s + t.total, 0) / members.length : 0;
   const maxTotal = Math.max(1, ...Object.values(totals).map((t) => t.total));
   const isLow = (total: number) => total < avg * 0.8;
-  const period = `${monthLabel(months[0])} – ${monthLabel(months[months.length - 1])}`;
 
   return (
     <>
-      <PageHeader
-        title="Statistici"
-        description={`Câte ture a făcut fiecare membru în perioada ${period}. Media: ${avg.toFixed(1)} ture.`}
-      />
+      <PageHeader title="Statistici" />
       {members.length === 0 ? (
         <EmptyState icon={BarChart3} title="Încă nu sunt date">Statisticile apar după ce membrii sunt programați.</EmptyState>
       ) : (

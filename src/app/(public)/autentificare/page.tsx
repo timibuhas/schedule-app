@@ -19,8 +19,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       : null;
   return (
     <>
-      <h2 className="mb-1 text-xl font-bold">Intră în cont</h2>
-      <p className="mb-5 text-sm text-slate-600">Folosește numele de utilizator ales la înregistrare.</p>
+      <h2 className="mb-5 text-xl font-bold">Intră în cont</h2>
       {notice && <Alert kind={notice.kind} className="mb-4">{notice.text}</Alert>}
       <ActionForm action={login} feedback="inline" className="space-y-4">
         <Field label="Nume de utilizator" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} required />

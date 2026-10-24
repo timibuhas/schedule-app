@@ -9,8 +9,7 @@ import { USERNAME_RULES } from "@/lib/username";
 export default function RegisterPage() {
   return (
     <>
-      <h2 className="mb-1 text-xl font-bold">Înregistrare membru</h2>
-      <p className="mb-4 text-sm text-slate-600">Pentru membrii echipei de producție live.</p>
+      <h2 className="mb-4 text-xl font-bold">Înregistrare membru</h2>
       <Alert className="mb-5">După înregistrare, un administrator îți aprobă contul. Vei putea intra imediat după aprobare.</Alert>
       <ActionForm action={register} feedback="inline" className="space-y-4">
         <Field label="Nume complet" name="name" autoComplete="name" placeholder="ex: Ion Popescu" required minLength={3} maxLength={60} />
