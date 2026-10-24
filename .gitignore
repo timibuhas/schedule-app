@@ -1,7 +1,8 @@
 node_modules
 .next
-.env
-.env*.local
+# Environment files hold secrets (database passwords etc.); only the example is committed
+.env*
+!.env.example
 next-env.d.ts
 *.tsbuildinfo
 .vercel

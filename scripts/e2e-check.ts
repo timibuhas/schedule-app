@@ -24,6 +24,11 @@ function check(label: string, ok: boolean, extra = "") {
 }
 
 async function main() {
+  // This script creates test accounts: never run it against a remote (production) database.
+  const dbHost = new URL(process.env.DATABASE_URL ?? "").hostname;
+  if (!["localhost", "127.0.0.1"].includes(dbHost)) {
+    throw new Error(`Refuz să rulez pe baza de date "${dbHost}": e2e-check creează conturi de test. Folosește o bază de date locală.`);
+  }
   const hash = await bcrypt.hash("parola123", 10);
   const members = [];
   for (let i = 1; i <= 8; i++) {
@@ -31,7 +36,7 @@ async function main() {
     members.push(
       await db.user.upsert({
         where: { phone },
-        create: { name: `Test Membru${i}`, phone, passwordHash: hash, status: "ACTIVE" },
+        create: { name: `Test Membru${i}`, username: `test.membru${i}`, phone, passwordHash: hash, status: "ACTIVE" },
         update: { status: "ACTIVE" },
       }),
     );

@@ -37,7 +37,10 @@ enum SmsType {
 model User {
   id           String       @id @default(cuid())
   name         String
-  phone        String       @unique
+  /// Login name, stored lowercase
+  username     String       @unique
+  /// Optional contact number
+  phone        String?      @unique
   passwordHash String
   role         Role         @default(MEMBER)
   status       UserStatus   @default(PENDING)

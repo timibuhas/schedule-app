@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { autofill } from "@/lib/autofill";
 import { addMonths, formatDayLong, fromDayKey, isValidMonthKey, monthKeyOf, monthLabel, RO_WEEKDAYS, todayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { normalizePhone } from "@/lib/phone";
+import { normalizeUsername, USERNAME_RULES } from "@/lib/username";
 import { POSITION_LABELS, POSITIONS } from "@/lib/positions";
 import { ensureMonth, getMonthData, getRoleHistory } from "@/lib/schedule";
 import { setOpenedMonth, setTemplate } from "@/lib/settings";
@@ -89,15 +89,15 @@ export async function resetPassword(_prev: ActionState, formData: FormData): Pro
 export async function addMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const name = String(formData.get("name") ?? "").trim();
-  const phone = normalizePhone(String(formData.get("phone") ?? ""));
+  const username = normalizeUsername(String(formData.get("username") ?? ""));
   const password = String(formData.get("password") ?? "");
   if (name.length < 3 || name.length > 60) return { error: "Introdu numele complet (3–60 caractere)." };
-  if (!phone) return { error: "Număr de telefon invalid." };
+  if (!username) return { error: `Nume de utilizator invalid. ${USERNAME_RULES}` };
   if (password.length < 6) return { error: "Parola trebuie să aibă minim 6 caractere." };
-  if (await db.user.findUnique({ where: { phone } })) return { error: "Există deja un cont cu acest număr." };
-  await db.user.create({ data: { name, phone, passwordHash: await bcrypt.hash(password, 10), status: "ACTIVE" } });
+  if (await db.user.findUnique({ where: { username } })) return { error: "Numele de utilizator este deja folosit." };
+  await db.user.create({ data: { name, username, passwordHash: await bcrypt.hash(password, 10), status: "ACTIVE" } });
   revalidateAll();
-  return { ok: `${name} a fost adăugat.` };
+  return { ok: `${name} a fost adăugat. Se autentifică cu „${username}”.` };
 }
 
 // ---------- Schedule ----------

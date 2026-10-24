@@ -6,7 +6,7 @@ import type { User } from "@prisma/client";
 import { db } from "./db";
 import { SESSION_COOKIE, SESSION_DAYS, signSession, verifySession } from "./session-token";
 
-export type SessionUser = Pick<User, "id" | "name" | "phone" | "role" | "status" | "canDirect">;
+export type SessionUser = Pick<User, "id" | "name" | "username" | "phone" | "role" | "status" | "canDirect">;
 
 export async function createSession(userId: string): Promise<void> {
   const token = await signSession(userId);
@@ -29,7 +29,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
   if (!userId) return null;
   return db.user.findUnique({
     where: { id: userId },
-    select: { id: true, name: true, phone: true, role: true, status: true, canDirect: true },
+    select: { id: true, name: true, username: true, phone: true, role: true, status: true, canDirect: true },
   });
 });
 

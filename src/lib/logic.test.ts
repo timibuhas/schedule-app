@@ -9,6 +9,7 @@ import { POSITIONS } from "./positions";
 import { addToCount, cameraMaxFor, computeQuota, emptyCount, isCameraInRotation, signUpBlockReason, type MemberCount } from "./quota";
 import { memberMonths } from "./schedule";
 import { toGsm } from "./sms";
+import { normalizeUsername } from "./username";
 import { DEFAULT_TEMPLATE, normalizeTime, parseTemplate, parseTimes, templateServices } from "./template";
 
 
@@ -278,5 +279,18 @@ describe("calendar feed", () => {
     expect(ics).toContain("TRIGGER:-PT120M");
     expect(ics).toContain(String.raw`DESCRIPTION:Echipa:\nLive: Ana`);
     expect(ics.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
+  });
+});
+
+describe("username", () => {
+  it("normalizes to lowercase and trims", () => {
+    expect(normalizeUsername("  Ion.Popescu ")).toBe("ion.popescu");
+    expect(normalizeUsername("timi_2")).toBe("timi_2");
+  });
+  it("rejects invalid usernames", () => {
+    expect(normalizeUsername("ab")).toBeNull(); // too short
+    expect(normalizeUsername("ion popescu")).toBeNull(); // space
+    expect(normalizeUsername("ștefan")).toBeNull(); // diacritics
+    expect(normalizeUsername("a".repeat(31))).toBeNull(); // too long
   });
 });

@@ -9,6 +9,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { requireUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { localPhone } from "@/lib/phone";
+import { USERNAME_RULES } from "@/lib/username";
 
 export default async function ProfilePage() {
   const user = await requireUser();
@@ -23,13 +24,23 @@ export default async function ProfilePage() {
           <ActionForm action={updateProfile} feedback="inline" className="space-y-4">
             <Field label="Nume complet" name="name" defaultValue={user.name} autoComplete="name" required />
             <Field
-              label="Telefon"
+              label="Nume de utilizator"
+              name="username"
+              defaultValue={user.username}
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              hint={`Cu el intri în cont. ${USERNAME_RULES}`}
+              required
+            />
+            <Field
+              label="Telefon (opțional)"
               name="phone"
               type="tel"
               inputMode="tel"
-              defaultValue={localPhone(user.phone)}
-              hint="Cu acest număr intri în cont."
-              required
+              defaultValue={user.phone ? localPhone(user.phone) : ""}
+              placeholder="07xx xxx xxx"
+              hint="Doar pentru contact. Poți lăsa gol."
             />
             <SubmitButton>Salvează modificările</SubmitButton>
           </ActionForm>

@@ -11,13 +11,14 @@ export interface PlannedSms {
   type: SmsType;
   userId: string | null;
   name: string;
-  phone: string;
+  /** Members may have no phone number; such messages are skipped. */
+  phone: string | null;
   message: string;
   dedupeKey: string | null;
 }
 
 export interface SentSms extends PlannedSms {
-  status: "trimis" | "eșuat" | "duplicat" | "simulare";
+  status: "trimis" | "eșuat" | "duplicat" | "simulare" | "fără telefon";
   response?: string;
 }
 
@@ -30,17 +31,19 @@ function appUrl(): string {
  * so concurrent or repeated cron runs never send the same message twice.
  */
 export async function sendSms(sms: PlannedSms): Promise<SentSms> {
+  if (!sms.phone) return { ...sms, status: "fără telefon" };
+  const phone = sms.phone;
   let logId: string;
   try {
     const log = await db.smsLog.create({
-      data: { userId: sms.userId, phone: sms.phone, type: sms.type, dedupeKey: sms.dedupeKey, message: sms.message, ok: false },
+      data: { userId: sms.userId, phone, type: sms.type, dedupeKey: sms.dedupeKey, message: sms.message, ok: false },
     });
     logId = log.id;
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") return { ...sms, status: "duplicat" };
     throw err;
   }
-  const result = await getSmsProvider().send(sms.phone, sms.message);
+  const result = await getSmsProvider().send(phone, sms.message);
   await db.smsLog.update({ where: { id: logId }, data: { ok: result.ok, response: result.response } });
   return { ...sms, status: result.ok ? "trimis" : "eșuat", response: result.response };
 }
@@ -131,20 +134,4 @@ export async function runDaily(opts: { today?: string; dryRun?: boolean } = {}):
   const planned = await planDaily(today);
   const dryRun = opts.dryRun || !smsEnabled;
   return { today, smsEnabled, results: await sendAll(planned, dryRun) };
-}
-
-export async function notifyAdminsNewMember(name: string, phone: string): Promise<void> {
-  const { smsEnabled } = await getSettings();
-  if (!smsEnabled) return;
-  const admins = await db.user.findMany({ where: { role: "ADMIN", status: "ACTIVE" } });
-  for (const admin of admins) {
-    await sendSms({
-      type: "NEW_MEMBER",
-      userId: admin.id,
-      name: admin.name,
-      phone: admin.phone,
-      message: `Geneza Live - membru nou in asteptare: ${name} (${phone}). Aproba-l aici: ${appUrl()}/admin/membri`,
-      dedupeKey: `NEW_MEMBER:${phone}:${admin.id}`,
-    });
-  }
 }

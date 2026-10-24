@@ -85,10 +85,10 @@ export default async function MembersPage() {
         <h2 className="mb-1 flex items-center gap-2 font-bold text-slate-900">
           <UserPlus className="size-5 text-brand-700" aria-hidden /> Adaugă membru
         </h2>
-        <p className="mb-4 text-sm text-slate-600">Contul este activ imediat. Comunică-i persoanei parola inițială.</p>
+        <p className="mb-4 text-sm text-slate-600">Contul este activ imediat. Comunică-i persoanei numele de utilizator și parola inițială.</p>
         <ActionForm action={addMember} feedback="inline" resetOnSuccess className="grid gap-3 sm:grid-cols-3">
           <Field label="Nume complet" name="name" required />
-          <Field label="Telefon" name="phone" type="tel" inputMode="tel" placeholder="07xx xxx xxx" required />
+          <Field label="Nume de utilizator" name="username" autoCapitalize="none" spellCheck={false} placeholder="ex: ion.popescu" required />
           <Field label="Parolă inițială" name="password" minLength={6} hint="Minim 6 caractere." required />
           <SubmitButton className="sm:col-span-3 sm:justify-self-start">Adaugă membru</SubmitButton>
         </ActionForm>
@@ -101,7 +101,10 @@ function Person({ user }: { user: User }) {
   return (
     <div>
       <p className="font-semibold text-slate-900">{user.name}</p>
-      <p className="text-sm text-slate-600">{localPhone(user.phone)}</p>
+      <p className="text-sm text-slate-600">
+        @{user.username}
+        {user.phone && ` · ${localPhone(user.phone)}`}
+      </p>
     </div>
   );
 }

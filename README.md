@@ -18,10 +18,10 @@ Aplicație web pentru programarea echipei de producție live a bisericii.
 | O singură poziție pe program | Poți face ambele programe din aceeași zi, dar nu două poziții în același program. |
 | Lună deschisă | Membrii văd și se înscriu doar în luna curentă. Administratorul poate deschide mai devreme luna următoare („Deschide de acum…”). La lansare, noiembrie 2026 este deschis, pentru că octombrie e aproape terminat. |
 | Retragere | Membrul se poate retrage singur cu cel puțin 3 zile înainte (până joi, pentru duminică). După aceea, doar administratorul îl poate muta. |
-| Membri noi | Se înregistrează cu nume, telefon și parolă și așteaptă aprobarea unui administrator. Primul cont creat devine automat administrator. |
+| Membri noi | Se înregistrează cu nume, **nume de utilizator** și parolă și așteaptă aprobarea unui administrator. Primul cont creat devine automat administrator. |
 | Poziția Live | Doar membrii marcați de administrator („Poate fi pe poziția Live”, pagina Membri). Turele Live se împart egal între ei, iar fiecare face și camere: nu poate sta doar pe Live. Ceilalți membri stau doar la camere. |
 | Rotația camerelor | Fiecare membru alternează Camera față / mijloc / spate: se poate înscrie doar la camera la care a fost cel mai rar în luna respectivă (de exemplu 2-1-1, niciodată de 4 ori aceeași). Completarea automată respectă aceeași regulă. |
-| Administrator | Există un singur cont de administrator (primul cont creat, sau cel din `npm run db:seed`). Nu se înscrie pe ture; toate celelalte conturi sunt membri. |
+| Administrator | Există un singur cont de administrator (primul cont creat, sau cel creat automat la publicare din `ADMIN_USERNAME` / `ADMIN_PASSWORD`; implicit utilizatorul `admin`). Nu se înscrie pe ture; toate celelalte conturi sunt membri. |
 | Programe personalizate | **Program → Adaugă program** (orice zi și oră), **Modifică data, ora sau nota**, **Șterge programul**. **Program implicit pentru lunile noi** stabilește zilele și orele pentru lunile care nu au fost încă generate. |
 
 ## Publicare online (gratuit, ~20 minute)
@@ -52,8 +52,9 @@ git push -u origin main
 |---|---|
 | `DATABASE_URL` | adresa Pooled de la Neon |
 | `DIRECT_URL` | adresa Direct de la Neon |
-| `SESSION_SECRET` | un text aleatoriu de minim 32 de caractere |
-| `APP_URL` | adresa aplicației, ex. `https://geneza-live.vercel.app` |
+| `SESSION_SECRET` | un text aleatoriu de minim 32 de caractere, diferit de cel din `.env`-ul local |
+| `ADMIN_USERNAME` | opțional, numele de utilizator al administratorului (implicit `admin`) |
+| `ADMIN_PASSWORD` | parola administratorului; contul se creează automat la prima publicare |
 
 3. *Deploy*. La fiecare publicare, tabelele din baza de date se creează sau se actualizează automat.
 4. Deschide aplicația → **Înregistrează-te**. **Primul cont devine administrator** și este activ imediat.
@@ -68,7 +69,7 @@ Nu necesită configurare. Fiecare membru deschide **Profil → Calendarul telefo
 - Linkul este personal; dacă ajunge la altcineva, membrul creează unul nou din Profil.
 
 ### 5. (Opțional) Domeniu propriu
-Vercel → *Settings → Domains* → adaugă, de exemplu, `program.biserica-ta.ro` și urmează instrucțiunile DNS. Actualizează apoi `APP_URL`.
+Vercel → *Settings → Domains* → adaugă, de exemplu, `program.biserica-ta.ro` și urmează instrucțiunile DNS.
 
 ## Rulare locală (pentru dezvoltare)
 
@@ -77,12 +78,12 @@ npm install
 cp .env.example .env              # completează valorile
 docker run -d --name program-db -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=program -p 5433:5432 postgres:16-alpine
 npx prisma migrate dev            # creează tabelele
-npm run db:seed                   # creează administratorul din ADMIN_PHONE / ADMIN_PASSWORD
+npm run db:seed                   # creează administratorul din ADMIN_USERNAME / ADMIN_PASSWORD
 npm run dev                       # http://localhost:3000
 ```
 
 - `npm test` – teste pentru calculul turelor, rotația camerelor, completarea automată și calendar.
-- `npm run check:e2e -- http://localhost:3000` – verificare a paginilor și a calendarului pe un server pornit (creează 8 membri de test, cu telefoanele 0799000001…8).
+- `npm run check:e2e -- http://localhost:3000` – verificare a paginilor și a calendarului pe un server pornit (creează 8 membri de test; rulează doar pe o bază de date locală).
 
 ## Structură
 

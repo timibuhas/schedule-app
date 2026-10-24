@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/ActionForm";
 import { Alert } from "@/components/Alert";
 import { Field } from "@/components/Field";
 import { SubmitButton } from "@/components/SubmitButton";
+import { USERNAME_RULES } from "@/lib/username";
 
 export default function RegisterPage() {
   return (
@@ -14,13 +15,15 @@ export default function RegisterPage() {
       <ActionForm action={register} feedback="inline" className="space-y-4">
         <Field label="Nume complet" name="name" autoComplete="name" placeholder="ex: Ion Popescu" required minLength={3} maxLength={60} />
         <Field
-          label="Telefon"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="07xx xxx xxx"
-          hint="Cu acest număr vei intra în cont."
+          label="Nume de utilizator"
+          name="username"
+          autoComplete="username"
+          autoCapitalize="none"
+          spellCheck={false}
+          minLength={3}
+          maxLength={30}
+          placeholder="ex: ion.popescu"
+          hint={`Cu el vei intra în cont. ${USERNAME_RULES}`}
           required
         />
         <Field label="Parolă" name="password" type="password" autoComplete="new-password" hint="Minim 6 caractere." required minLength={6} />
