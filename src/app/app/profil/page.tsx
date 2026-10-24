@@ -13,7 +13,7 @@ export default async function ProfilePage() {
   const user = await requireUser();
   return (
     <>
-      <PageHeader title="Profil" description={user.role === "ADMIN" ? "Cont de administrator" : "Cont de membru"} />
+      <PageHeader title="Profil" />
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card">
           <h2 className="mb-4 font-bold text-slate-900">Date personale</h2>

@@ -39,7 +39,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <PageHeader title="Program" description="Alege-ți turele pentru luna aceasta. Poziția ta apare evidențiată." />
+      <PageHeader title="Program" />
       <MonthNav monthKey={monthKey} basePath="/app" min={months[0]} max={months[months.length - 1]} lockedHint={lockedHint} />
       <QuotaCard count={myCount} quota={data.quota} monthKey={monthKey} />
 

@@ -9,7 +9,7 @@ import { capitalize, dayKey, formatDayLong, fromDayKey, todayKey } from "@/lib/d
 import { db } from "@/lib/db";
 import { POSITION_LABELS } from "@/lib/positions";
 import { emptyCount } from "@/lib/quota";
-import { canWithdraw, getMonthData, memberMonths } from "@/lib/schedule";
+import { getMonthData, memberMonths } from "@/lib/schedule";
 import { getSettings } from "@/lib/settings";
 
 export default async function MyShiftsPage() {
@@ -28,7 +28,7 @@ export default async function MyShiftsPage() {
 
   return (
     <>
-      <PageHeader title="Turele mele" description="Unde ești programat și câte ture mai ai de ales." />
+      <PageHeader title="Turele mele" />
       <div className="grid gap-4 md:grid-cols-2">
         {monthData.map((m) => (
           <QuotaCard key={m.monthKey} count={m.counts[user.id] ?? emptyCount()} quota={m.quota} monthKey={m.monthKey} />
@@ -47,12 +47,7 @@ export default async function MyShiftsPage() {
               const date = dayKey(a.service.date);
               return (
                 <li key={a.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
-                  <div>
-                    <p className="font-semibold text-slate-900">{capitalize(formatDayLong(date))}, ora {a.service.time}</p>
-                    <p className="text-sm text-slate-600">
-                      {canWithdraw(date, today) ? "Te poți retrage din pagina Program." : "Nu te mai poți retrage singur (mai puțin de 3 zile)."}
-                    </p>
-                  </div>
+                  <p className="font-semibold text-slate-900">{capitalize(formatDayLong(date))}, ora {a.service.time}</p>
                   <span className="badge bg-brand-100 text-sm text-brand-800">{POSITION_LABELS[a.position]}</span>
                 </li>
               );
