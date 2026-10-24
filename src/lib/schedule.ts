@@ -11,8 +11,11 @@ import { templateServices } from "./template";
  * owns the month: deleted or moved programmes are never regenerated. Past months are left alone.
  */
 export async function ensureMonth(monthKey: string): Promise<void> {
-  if (monthKey < monthKeyOf(todayKey())) return;
-  if (await db.scheduleMonth.findUnique({ where: { key: monthKey } })) return;
+  if (monthKey < monthKeyOf(todayKey()) || generatedMonths.has(monthKey)) return;
+  if (await db.scheduleMonth.findUnique({ where: { key: monthKey } })) {
+    generatedMonths.add(monthKey);
+    return;
+  }
   const { template } = await getSettings();
   await db.$transaction([
     db.service.createMany({
@@ -21,14 +24,14 @@ export async function ensureMonth(monthKey: string): Promise<void> {
     }),
     db.scheduleMonth.createMany({ data: [{ key: monthKey }], skipDuplicates: true }),
   ]);
+  generatedMonths.add(monthKey);
 }
 
-/** Current month plus the next one. */
-export async function ensureUpcomingServices(): Promise<void> {
-  const current = monthKeyOf(todayKey());
-  await ensureMonth(current);
-  await ensureMonth(addMonths(current, 1));
-}
+/**
+ * Months known to be generated, remembered for the life of the server instance: saves a database
+ * round trip on almost every page. Safe because a generated month is never "un-generated".
+ */
+const generatedMonths = new Set<string>();
 
 export interface SlotView {
   position: Position;
