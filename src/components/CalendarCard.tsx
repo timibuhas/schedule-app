@@ -5,12 +5,23 @@ import { ActionForm } from "./ActionForm";
 import { CopyButton } from "./CopyButton";
 import { SubmitButton } from "./SubmitButton";
 
-/** Personal calendar feed: subscribe once, shifts then appear (and update) in the phone's calendar. */
-export async function CalendarCard({ token, isAdmin }: { token: string | null; isAdmin: boolean }) {
+/**
+ * Address calendar apps must use. On Vercel this is always the production domain: per-deployment
+ * URLs (e.g. schedule-9dl8vri7x-….vercel.app) sit behind Vercel's login, so Google would get a
+ * login page instead of the feed. Locally it is the address the page was opened with.
+ */
+async function publicOrigin(): Promise<string> {
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (production) return `https://${production}`;
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
-  const httpsUrl = token ? `${proto}://${host}/calendar/${token}.ics` : "";
+  return `${proto}://${host}`;
+}
+
+/** Personal calendar feed: subscribe once, shifts then appear (and update) in the phone's calendar. */
+export async function CalendarCard({ token, isAdmin }: { token: string | null; isAdmin: boolean }) {
+  const httpsUrl = token ? `${await publicOrigin()}/calendar/${token}.ics` : "";
   const webcalUrl = httpsUrl.replace(/^https?:/, "webcal:");
 
   return (
