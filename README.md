@@ -6,7 +6,7 @@ Aplicație web pentru programarea echipei de producție live a bisericii.
 - **Fiecare program** are 4 poziții: **Camera față**, **Camera mijloc**, **Camera spate** și **Live**.
 - **Membrii se înscriu singuri** pe pozițiile libere, doar pentru **luna curentă**. Aplicația calculează câte ture trebuie să facă fiecare (minim/maxim, inclusiv pe poziția Live), ca să fie împărțite egal.
 - **Administratorii** doar modifică programul: nu se înscriu pe ture și nu intră în calculul turelor. Ei aprobă membrii noi, editează programul, completează automat pozițiile libere și văd statistici.
-- **Calendarul telefonului** în loc de SMS: fiecare membru își activează din **Profil** un link personal și îl adaugă o singură dată în Google Calendar, pe iPhone sau în Outlook. Turele apar automat, cu echipa și cu memento-uri (seara dinainte și cu 2 ore înainte), și se actualizează singure când programul se schimbă. Administratorii primesc în calendar toate programele, cu numărul de poziții libere.
+- **Notificări:** membrii își văd turele și numărul de ture obligatorii direct în aplicație (Program și Turele mele).
 - **Membri noi:** meniul **Membri** arată câte conturi așteaptă aprobarea.
 
 ## Reguli de funcționare
@@ -61,14 +61,7 @@ git push -u origin main
 
 > Poți genera secretele cu: `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`
 
-### 4. Calendarul
-Nu necesită configurare. Fiecare membru deschide **Profil → Calendarul telefonului → Activează calendarul** și apasă **Adaugă în Google Calendar** sau **Adaugă pe iPhone / Outlook**.
-- Pe iPhone memento-urile apar singure.
-- În Google Calendar memento-urile se setează o dată: Setări → „Geneza Live” → Notificări (Google ignoră memento-urile din calendarele abonate).
-- Google actualizează calendarele abonate la câteva ore; iPhone și Outlook, de regulă mai des.
-- Linkul este personal; dacă ajunge la altcineva, membrul creează unul nou din Profil.
-
-### 5. (Opțional) Domeniu propriu
+### 4. (Opțional) Domeniu propriu
 Vercel → *Settings → Domains* → adaugă, de exemplu, `program.biserica-ta.ro` și urmează instrucțiunile DNS.
 
 ## Rulare locală (pentru dezvoltare)
@@ -82,8 +75,8 @@ npm run db:seed                   # creează administratorul din ADMIN_USERNAME 
 npm run dev                       # http://localhost:3000
 ```
 
-- `npm test` – teste pentru calculul turelor, rotația camerelor, completarea automată și calendar.
-- `npm run check:e2e -- http://localhost:3000` – verificare a paginilor și a calendarului pe un server pornit (creează 8 membri de test; rulează doar pe o bază de date locală).
+- `npm test` – teste pentru calculul turelor, rotația camerelor și completarea automată.
+- `npm run check:e2e -- http://localhost:3000` – verificare a paginilor pe un server pornit (creează 8 membri de test; rulează doar pe o bază de date locală).
 
 ## Structură
 
@@ -91,8 +84,6 @@ npm run dev                       # http://localhost:3000
 prisma/schema.prisma        modelul de date (User, Service, Assignment, SmsLog, Setting)
 src/lib/quota.ts            calculul numărului de ture
 src/lib/autofill.ts         completarea automată echilibrată
-src/lib/calendar.ts         generarea calendarului (.ics)
-src/app/calendar/[file]     linkul personal de calendar
 src/lib/sms.ts, notifications.ts, notify-rules.ts   SMS (dezactivat; păstrat pentru o eventuală reactivare)
 src/app/app/*               paginile membrilor
 src/app/admin/*             paginile administratorilor

@@ -2,22 +2,18 @@ import { LogOut } from "lucide-react";
 import { logout } from "@/app/actions/auth";
 import { changePassword, updateProfile } from "@/app/actions/member";
 import { ActionForm } from "@/components/ActionForm";
-import { CalendarCard } from "@/components/CalendarCard";
 import { Field } from "@/components/Field";
 import { PageHeader } from "@/components/PageHeader";
 import { SubmitButton } from "@/components/SubmitButton";
 import { requireUser } from "@/lib/auth";
-import { db } from "@/lib/db";
 import { localPhone } from "@/lib/phone";
 import { USERNAME_RULES } from "@/lib/username";
 
 export default async function ProfilePage() {
   const user = await requireUser();
-  const { calendarToken } = await db.user.findUniqueOrThrow({ where: { id: user.id }, select: { calendarToken: true } });
   return (
     <>
       <PageHeader title="Profil" description={user.role === "ADMIN" ? "Cont de administrator" : "Cont de membru"} />
-      <CalendarCard token={calendarToken} isAdmin={user.role === "ADMIN"} />
       <div className="grid gap-4 md:grid-cols-2">
         <section className="card">
           <h2 className="mb-4 font-bold text-slate-900">Date personale</h2>

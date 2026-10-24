@@ -1,7 +1,6 @@
 import type { Position } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import { autofill, type OpenSlot } from "./autofill";
-import { bucharestToUtc, buildCalendar, escapeText, EVENT_DURATION_MINUTES, foldLine } from "./calendar";
 import { addMonths, todayKey } from "./dates";
 import { adminAlertDate, adminAlertMessage, reminderDates, reminderMessage, warningMessage, warningMonths } from "./notify-rules";
 import { localPhone, normalizePhone } from "./phone";
@@ -255,32 +254,6 @@ describe("emptyCount", () => {
   });
 });
 
-describe("calendar feed", () => {
-  it("converts Bucharest time to UTC in winter and summer time", () => {
-    expect(bucharestToUtc("2026-11-01", "10:00").toISOString()).toBe("2026-11-01T08:00:00.000Z"); // UTC+2
-    expect(bucharestToUtc("2026-06-07", "10:00").toISOString()).toBe("2026-06-07T07:00:00.000Z"); // UTC+3
-    expect(bucharestToUtc("2026-10-25", "17:00").toISOString()).toBe("2026-10-25T15:00:00.000Z"); // day DST ends
-  });
-  it("escapes and folds text per RFC 5545", () => {
-    expect(escapeText("Notă; a, b\nc")).toBe(String.raw`Notă\; a\, b\nc`);
-    const folded = foldLine(`DESCRIPTION:${"ă".repeat(60)}`);
-    for (const line of folded.split("\r\n")) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75);
-    expect(folded.split("\r\n").slice(1).every((l) => l.startsWith(" "))).toBe(true);
-  });
-  it("builds a valid feed with events and reminders", () => {
-    const ics = buildCalendar(
-      "Geneza Live – Turele mele",
-      [{ uid: "a1@geneza-live", date: "2026-11-01", time: "10:00", summary: "Geneza Live – Camera față", description: "Echipa:\nLive: Ana", alarms: [120] }],
-      new Date("2026-10-24T10:00:00Z"),
-    );
-    expect(ics.startsWith("BEGIN:VCALENDAR\r\n")).toBe(true);
-    expect(ics).toContain("DTSTART:20261101T080000Z");
-    expect(ics).toContain(`DTEND:20261101T${String(8 + EVENT_DURATION_MINUTES / 60).padStart(2, "0")}0000Z`);
-    expect(ics).toContain("TRIGGER:-PT120M");
-    expect(ics).toContain(String.raw`DESCRIPTION:Echipa:\nLive: Ana`);
-    expect(ics.trimEnd().endsWith("END:VCALENDAR")).toBe(true);
-  });
-});
 
 describe("username", () => {
   it("normalizes to lowercase and trims", () => {

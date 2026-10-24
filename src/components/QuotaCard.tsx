@@ -1,10 +1,8 @@
 import { CheckCircle2 } from "lucide-react";
 import { monthName } from "@/lib/dates";
-import { POSITION_LABELS } from "@/lib/positions";
-import { CAMERA_POSITIONS, type MemberCount, type MonthQuota } from "@/lib/quota";
+import type { MemberCount, MonthQuota } from "@/lib/quota";
 
-export function QuotaCard({ count, quota, monthKey, canDirect }: { count: MemberCount; quota: MonthQuota; monthKey: string; canDirect: boolean }) {
-  const liveRange = quota.directorMin === quota.directorMax ? `${quota.directorMax}` : `${quota.directorMin}–${quota.directorMax}`;
+export function QuotaCard({ count, quota, monthKey }: { count: MemberCount; quota: MonthQuota; monthKey: string }) {
   const done = count.total >= quota.min;
   const pct = quota.min ? Math.min(100, Math.round((count.total / quota.min) * 100)) : 100;
   const left = Math.max(0, quota.min - count.total);
@@ -25,16 +23,7 @@ export function QuotaCard({ count, quota, monthKey, canDirect }: { count: Member
       <p className={`mt-3 text-sm ${done ? "text-emerald-800" : "font-medium text-amber-900"}`}>
         {done
           ? "Ai acoperit turele obligatorii. Mulțumim!"
-          : `Mai alege ${left} ${left === 1 ? "tură" : "ture"}: apasă „Mă înscriu” pe o poziție liberă.`}
-      </p>
-      <p className="mt-1 text-sm text-slate-600">
-        {canDirect
-          ? `Poți lua cel mult ${quota.max} ture: ${liveRange} pe poziția Live (ai ${count.director}), restul la camere.`
-          : `Poți lua cel mult ${quota.max} ture, la camere.`}
-      </p>
-      <p className="mt-1 text-sm text-slate-600">
-        Camere: {CAMERA_POSITIONS.map((p) => `${POSITION_LABELS[p].replace("Camera ", "")} ${count.byPosition[p]}`).join(" · ")}. Alternează
-        camerele: te poți înscrie la camera la care ai fost cel mai rar.
+          : `Mai alege ${left} ${left === 1 ? "tură" : "ture"}.`}
       </p>
     </section>
   );

@@ -46,8 +46,6 @@ model User {
   status       UserStatus   @default(PENDING)
   /// May take the Live position (otherwise cameras only)
   canDirect    Boolean      @default(false)
-  /// Secret for the personal calendar feed URL (calendar apps cannot log in)
-  calendarToken String?     @unique
   createdAt    DateTime     @default(now())
   assignments  Assignment[]
   smsLogs      SmsLog[]

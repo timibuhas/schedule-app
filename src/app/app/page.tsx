@@ -41,7 +41,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Program" description="Alege-ți turele pentru luna aceasta. Poziția ta apare evidențiată." />
       <MonthNav monthKey={monthKey} basePath="/app" min={months[0]} max={months[months.length - 1]} lockedHint={lockedHint} />
-      <QuotaCard count={myCount} quota={data.quota} monthKey={monthKey} canDirect={user.canDirect} />
+      <QuotaCard count={myCount} quota={data.quota} monthKey={monthKey} />
 
       {upcoming.length > 0 && freeUpcoming === 0 && (
         <Alert kind={myCount.total < data.quota.min ? "warning" : "success"}>

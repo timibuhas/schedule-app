@@ -1,7 +1,6 @@
-import { CalendarCheck, CalendarPlus } from "lucide-react";
+import { CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Alert } from "@/components/Alert";
 import { EmptyState } from "@/components/EmptyState";
 import { PageHeader } from "@/components/PageHeader";
 import { QuotaCard } from "@/components/QuotaCard";
@@ -18,32 +17,21 @@ export default async function MyShiftsPage() {
   if (user.role === "ADMIN") redirect("/admin/program");
   const today = todayKey();
   const months = memberMonths(today, (await getSettings()).openedMonth);
-  const [assignments, monthData, me] = await Promise.all([
+  const [assignments, monthData] = await Promise.all([
     db.assignment.findMany({
       where: { userId: user.id, service: { date: { gte: fromDayKey(today) } } },
       include: { service: true },
       orderBy: [{ service: { date: "asc" } }, { service: { time: "asc" } }],
     }),
     Promise.all(months.map(getMonthData)),
-    db.user.findUniqueOrThrow({ where: { id: user.id }, select: { calendarToken: true } }),
   ]);
 
   return (
     <>
       <PageHeader title="Turele mele" description="Unde ești programat și câte ture mai ai de ales." />
-      {!me.calendarToken && (
-        <Alert>
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span>Vrei turele direct în calendarul telefonului, cu memento-uri?</span>
-            <Link href="/app/profil#calendar" className="inline-flex items-center gap-1 font-semibold underline">
-              <CalendarCheck className="size-4" aria-hidden /> Activează calendarul
-            </Link>
-          </span>
-        </Alert>
-      )}
       <div className="grid gap-4 md:grid-cols-2">
         {monthData.map((m) => (
-          <QuotaCard key={m.monthKey} count={m.counts[user.id] ?? emptyCount()} quota={m.quota} monthKey={m.monthKey} canDirect={user.canDirect} />
+          <QuotaCard key={m.monthKey} count={m.counts[user.id] ?? emptyCount()} quota={m.quota} monthKey={m.monthKey} />
         ))}
       </div>
 

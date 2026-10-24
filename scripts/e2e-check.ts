@@ -1,10 +1,9 @@
 /**
  * Local end-to-end check against a running server (npm start) and the dev DB.
  * Usage: npx tsx --env-file=.env scripts/e2e-check.ts http://localhost:3000
- * Creates 8 test members (phones 0799000001…8), exercises pages and the calendar feed.
+ * Creates 8 test members (phones 0799000001…8), exercises the main pages.
  */
 import bcrypt from "bcryptjs";
-import { randomBytes } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 import { addMonths, monthKeyOf, monthLabel as monthLabelOf, todayKey } from "../src/lib/dates";
 import { signSession } from "../src/lib/session-token";
@@ -66,11 +65,6 @@ async function main() {
     const r = await get(p, admin.id);
     check(`admin ${p}`, r.status === 200, String(r.status));
   }
-  const token = randomBytes(24).toString("base64url");
-  await db.user.update({ where: { id: members[0].id }, data: { calendarToken: token } });
-  const feed = await get(`/calendar/${token}.ics`);
-  check("member calendar feed", feed.status === 200 && feed.body.startsWith("BEGIN:VCALENDAR"));
-  check("unknown calendar link is rejected", (await get("/calendar/not-a-real-token-123456.ics")).status === 404);
   check("SMS page is gone", (await get("/admin/sms", admin.id)).status === 404);
 }
 

@@ -1,7 +1,6 @@
 "use server";
 
 import bcrypt from "bcryptjs";
-import { randomBytes } from "node:crypto";
 import { Prisma, type Position } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/action-state";
@@ -105,11 +104,3 @@ export async function changePassword(_prev: ActionState, formData: FormData): Pr
   return { ok: "Parola a fost schimbată." };
 }
 
-/** Creates (or replaces, invalidating the old one) the personal calendar feed link. */
-export async function newCalendarLink(_prev: ActionState, formData: FormData): Promise<ActionState> {
-  const user = await requireUser();
-  const replacing = formData.get("replace") === "1";
-  await db.user.update({ where: { id: user.id }, data: { calendarToken: randomBytes(24).toString("base64url") } });
-  revalidatePath("/app", "layout");
-  return { ok: replacing ? "Link nou creat. Vechiul link nu mai funcționează: adaugă din nou calendarul." : "Linkul de calendar este gata." };
-}
