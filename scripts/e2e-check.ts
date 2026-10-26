@@ -58,7 +58,7 @@ async function main() {
     "admin is sent from member schedule to editor",
     (adminApp.location?.includes("/admin/program") ?? false) || adminApp.body.includes("NEXT_REDIRECT;replace;/admin/program"),
   );
-  const editor = await get(`/admin/program?luna=${next}&tab=programe`, admin.id);
+  const editor = await get(`/admin/program?luna=${next}`, admin.id);
   check("editor offers custom programmes", editor.body.includes("Adaugă program") && editor.body.includes("Program implicit"));
   const template = await get("/admin/program?tab=implicit", admin.id);
   check("default schedule tab", template.body.includes("Salvează programul implicit"));
