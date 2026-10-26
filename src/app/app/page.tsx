@@ -14,7 +14,7 @@ import { requireUser } from "@/lib/auth";
 import { addMonths, formatDayLong, monthLabel, monthName, todayKey } from "@/lib/dates";
 import { POSITION_LABELS } from "@/lib/positions";
 import { emptyCount, isCameraInRotation, type MemberCount } from "@/lib/quota";
-import { canWithdraw, getMonthData, memberMonths, type ServiceView } from "@/lib/schedule";
+import { canWithdraw, getMonthData, visibleMemberMonths, type ServiceView } from "@/lib/schedule";
 import { getSettings } from "@/lib/settings";
 
 export default async function ProgramPage({ searchParams }: { searchParams: Promise<{ luna?: string; trecute?: string }> }) {
@@ -22,7 +22,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
   if (user.role === "ADMIN") redirect("/admin/program");
   const { luna, trecute } = await searchParams;
   const today = todayKey();
-  const months = memberMonths(today, (await getSettings()).openedMonth);
+  const months = await visibleMemberMonths(today, (await getSettings()).openedMonth);
   const monthKey = luna && months.includes(luna) ? luna : months[0];
   const data = await getMonthData(monthKey);
   const myCount = data.counts[user.id] ?? emptyCount();
@@ -41,7 +41,8 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
     <>
       <PageHeader title="Program" />
       <MonthNav monthKey={monthKey} basePath="/app" min={months[0]} max={months[months.length - 1]} lockedHint={lockedHint} />
-      <QuotaCard count={myCount} quota={data.quota} monthKey={monthKey} />
+      {/* Mandatory shifts only matter while there is still something to sign up for. */}
+      {upcoming.length > 0 && <QuotaCard count={myCount} quota={data.quota} monthKey={monthKey} />}
 
       {upcoming.length > 0 && freeUpcoming === 0 && (
         <Alert kind={myCount.total < data.quota.min ? "warning" : "success"}>

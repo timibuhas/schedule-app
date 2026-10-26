@@ -50,7 +50,8 @@ async function main() {
   check("member sees my shifts", (await get("/app/turele-mele", members[0].id)).status === 200);
   check("member blocked from admin", (await get("/admin/program", members[0].id)).status !== 200);
   const far = await get(`/app?luna=${addMonths(next, 1)}`, members[0].id);
-  check("member cannot browse months that are not open", !far.body.includes(monthLabelOf(addMonths(next, 1))));
+  // The month heading must not be the locked month (the "opens on the 1st" hint may still name it).
+  check("member cannot browse months that are not open", !far.body.includes(`${monthLabelOf(addMonths(next, 1))}</h2>`));
   // With a loading skeleton the page streams, so the redirect may arrive in-page instead of as a 307.
   const adminApp = await get("/app", admin.id);
   check(

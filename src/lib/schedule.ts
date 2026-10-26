@@ -121,6 +121,17 @@ export function canWithdraw(serviceDate: string, today: string = todayKey()): bo
   return today <= addDays(serviceDate, -3);
 }
 
+/**
+ * The months members are shown: like memberMonths, but the current month is dropped once it is over
+ * (no programmes left from today on) and the next month is open, so a finished month isn't listed.
+ */
+export async function visibleMemberMonths(today: string, openedMonth: string | null): Promise<string[]> {
+  const months = memberMonths(today, openedMonth);
+  if (months.length < 2) return months;
+  const left = await db.service.count({ where: { date: { gte: fromDayKey(today), lt: monthRange(months[0]).end } } });
+  return left ? months : months.slice(1);
+}
+
 /** Months members may see and sign up for: the current one, plus the next if the admin opened it. */
 export function memberMonths(today: string, openedMonth: string | null): string[] {
   const current = monthKeyOf(today);

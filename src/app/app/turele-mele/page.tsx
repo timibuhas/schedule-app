@@ -9,14 +9,14 @@ import { capitalize, dayKey, formatDayLong, fromDayKey, todayKey } from "@/lib/d
 import { db } from "@/lib/db";
 import { POSITION_LABELS } from "@/lib/positions";
 import { emptyCount } from "@/lib/quota";
-import { getMonthData, memberMonths } from "@/lib/schedule";
+import { getMonthData, visibleMemberMonths } from "@/lib/schedule";
 import { getSettings } from "@/lib/settings";
 
 export default async function MyShiftsPage() {
   const user = await requireUser();
   if (user.role === "ADMIN") redirect("/admin/program");
   const today = todayKey();
-  const months = memberMonths(today, (await getSettings()).openedMonth);
+  const months = await visibleMemberMonths(today, (await getSettings()).openedMonth);
   const [assignments, monthData] = await Promise.all([
     db.assignment.findMany({
       where: { userId: user.id, service: { date: { gte: fromDayKey(today) } } },
@@ -30,7 +30,7 @@ export default async function MyShiftsPage() {
     <>
       <PageHeader title="Turele mele" />
       <div className="grid gap-4 md:grid-cols-2">
-        {monthData.map((m) => (
+        {monthData.filter((m) => m.services.some((s) => s.date >= today)).map((m) => (
           <QuotaCard key={m.monthKey} count={m.counts[user.id] ?? emptyCount()} quota={m.quota} monthKey={m.monthKey} />
         ))}
       </div>
