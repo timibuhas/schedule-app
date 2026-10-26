@@ -22,7 +22,15 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
   if (user.role === "ADMIN") redirect("/admin/program");
   const { luna, trecute } = await searchParams;
   const today = todayKey();
-  const months = await visibleMemberMonths(today, (await getSettings()).openedMonth);
+  const months = await visibleMemberMonths(today, (await getSettings()).monthVisibility);
+  if (months.length === 0) {
+    return (
+      <>
+        <PageHeader title="Program" />
+        <EmptyState icon={CalendarX2} title="Niciun program publicat">Administratorul nu a publicat încă programul. Revino mai târziu.</EmptyState>
+      </>
+    );
+  }
   const monthKey = luna && months.includes(luna) ? luna : months[0];
   const data = await getMonthData(monthKey);
   const myCount = data.counts[user.id] ?? emptyCount();

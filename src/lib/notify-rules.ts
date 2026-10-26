@@ -14,13 +14,13 @@ export function adminAlertDate(today: string): string {
 
 /**
  * Which months members should be warned about today: the current month on the 3rd, 10th and 17th;
- * the next month on the 20th and 27th, but only if it is already open for sign-ups.
+ * the next month on the 20th and 27th, but only if it is already shown to members.
  */
-export function warningMonths(today: string, openedMonth: string | null): string[] {
+export function warningMonths(today: string, nextMonthVisible: boolean): string[] {
   const day = Number(today.slice(8, 10));
   const next = addMonths(monthKeyOf(today), 1);
   if ([3, 10, 17].includes(day)) return [monthKeyOf(today)];
-  if ([20, 27].includes(day) && openedMonth === next) return [next];
+  if ([20, 27].includes(day) && nextMonthVisible) return [next];
   return [];
 }
 

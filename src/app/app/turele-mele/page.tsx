@@ -16,7 +16,7 @@ export default async function MyShiftsPage() {
   const user = await requireUser();
   if (user.role === "ADMIN") redirect("/admin/program");
   const today = todayKey();
-  const months = await visibleMemberMonths(today, (await getSettings()).openedMonth);
+  const months = await visibleMemberMonths(today, (await getSettings()).monthVisibility);
   const [assignments, monthData] = await Promise.all([
     db.assignment.findMany({
       where: { userId: user.id, service: { date: { gte: fromDayKey(today) } } },

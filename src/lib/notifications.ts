@@ -1,9 +1,9 @@
 import { Prisma, type Position, type SmsType, type User } from "@prisma/client";
 import { db } from "./db";
-import { fromDayKey, todayKey } from "./dates";
+import { addMonths, fromDayKey, monthKeyOf, todayKey } from "./dates";
 import { adminAlertDate, adminAlertMessage, reminderDates, reminderMessage, warningMessage, warningMonths } from "./notify-rules";
 import { POSITIONS } from "./positions";
-import { getMonthData } from "./schedule";
+import { getMonthData, isMonthVisible } from "./schedule";
 import { getSettings } from "./settings";
 import { getSmsProvider } from "./sms";
 
@@ -99,7 +99,8 @@ export async function planDaily(today: string): Promise<PlannedSms[]> {
     }
   }
 
-  for (const month of warningMonths(today, settings.openedMonth)) planned.push(...(await planWarnings(month, today)));
+  const nextVisible = isMonthVisible(addMonths(monthKeyOf(today), 1), today, settings.monthVisibility);
+  for (const month of warningMonths(today, nextVisible)) planned.push(...(await planWarnings(month, today)));
 
   return planned;
 }

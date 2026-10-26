@@ -11,7 +11,7 @@ import { db } from "@/lib/db";
 import { normalizeUsername, USERNAME_RULES } from "@/lib/username";
 import { POSITION_LABELS, POSITIONS } from "@/lib/positions";
 import { ensureMonth, getMonthData, getRoleHistory } from "@/lib/schedule";
-import { setOpenedMonth, setTemplate } from "@/lib/settings";
+import { setMonthVisible, setTemplate } from "@/lib/settings";
 import { normalizeTime, parseTimes, type TemplateSlot } from "@/lib/template";
 
 function revalidateAll() {
@@ -213,15 +213,17 @@ export async function saveTemplate(_prev: ActionState, formData: FormData): Prom
   return { ok: "Programul implicit a fost salvat. Se aplică lunilor care nu au fost încă generate." };
 }
 
-export async function setNextMonthOpen(_prev: ActionState, formData: FormData): Promise<ActionState> {
+/** Shows a month to members (they can see it and sign up) or hides it. */
+export async function setMonthVisibility(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const month = String(formData.get("month") ?? "");
-  const open = formData.get("open") === "1";
+  const visible = formData.get("visible") === "1";
   if (!isValidMonthKey(month)) return { error: "Lună invalidă." };
-  if (open) await ensureMonth(month);
-  await setOpenedMonth(open ? month : null);
+  if (month < monthKeyOf(todayKey())) return { error: "Lunile trecute nu pot fi afișate membrilor." };
+  if (visible) await ensureMonth(month);
+  await setMonthVisible(month, visible);
   revalidateAll();
-  return { ok: open ? `${monthLabel(month)} este deschisă pentru înscrieri.` : `${monthLabel(month)} a fost închisă pentru membri.` };
+  return { ok: visible ? `${monthLabel(month)} este vizibilă pentru membri.` : `${monthLabel(month)} este ascunsă membrilor.` };
 }
 
 export async function autofillMonth(_prev: ActionState, formData: FormData): Promise<ActionState> {

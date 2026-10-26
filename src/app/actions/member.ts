@@ -11,7 +11,7 @@ import { normalizePhone } from "@/lib/phone";
 import { normalizeUsername, USERNAME_RULES } from "@/lib/username";
 import { POSITIONS } from "@/lib/positions";
 import { emptyCount, signUpBlockReason } from "@/lib/quota";
-import { canWithdraw, getMonthData, memberMonths } from "@/lib/schedule";
+import { canWithdraw, getMonthData, isMonthVisible } from "@/lib/schedule";
 import { getSettings } from "@/lib/settings";
 
 function revalidateSchedule() {
@@ -31,8 +31,8 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const date = dayKey(service.date);
   const today = todayKey();
   if (date < today) return { error: "Programul a trecut deja." };
-  const { openedMonth } = await getSettings();
-  if (!memberMonths(today, openedMonth).includes(monthKeyOf(date))) {
+  const { monthVisibility } = await getSettings();
+  if (!isMonthVisible(monthKeyOf(date), today, monthVisibility)) {
     return { error: "Înscrierile pentru această lună nu sunt încă deschise." };
   }
 

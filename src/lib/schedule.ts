@@ -1,9 +1,9 @@
 import type { Position } from "@prisma/client";
 import { db } from "./db";
-import { addDays, addMonths, dayKey, fromDayKey, monthKeyOf, monthRange, todayKey } from "./dates";
+import { addDays, dayKey, fromDayKey, monthKeyOf, monthRange, todayKey } from "./dates";
 import { POSITIONS } from "./positions";
 import { addToCount, computeQuota, emptyCount, type MemberCount, type MonthQuota } from "./quota";
-import { getSettings } from "./settings";
+import { getSettings, type MonthVisibility } from "./settings";
 import { templateServices } from "./template";
 
 /**
@@ -123,18 +123,27 @@ export function canWithdraw(serviceDate: string, today: string = todayKey()): bo
 
 /**
  * The months members are shown: like memberMonths, but the current month is dropped once it is over
- * (no programmes left from today on) and the next month is open, so a finished month isn't listed.
+ * (no programmes left from today on) and a later month is shown, so a finished month isn't listed.
  */
-export async function visibleMemberMonths(today: string, openedMonth: string | null): Promise<string[]> {
-  const months = memberMonths(today, openedMonth);
-  if (months.length < 2) return months;
+export async function visibleMemberMonths(today: string, visibility: MonthVisibility): Promise<string[]> {
+  const months = memberMonths(today, visibility);
+  if (months.length < 2 || months[0] !== monthKeyOf(today)) return months;
   const left = await db.service.count({ where: { date: { gte: fromDayKey(today), lt: monthRange(months[0]).end } } });
   return left ? months : months.slice(1);
 }
 
-/** Months members may see and sign up for: the current one, plus the next if the admin opened it. */
-export function memberMonths(today: string, openedMonth: string | null): string[] {
+/**
+ * Whether members can see (and sign up for) a month. Past months never; otherwise the admin's choice,
+ * defaulting to: the current month shown, future months hidden until the admin shows them.
+ */
+export function isMonthVisible(monthKey: string, today: string, visibility: MonthVisibility): boolean {
   const current = monthKeyOf(today);
-  const next = addMonths(current, 1);
-  return openedMonth === next ? [current, next] : [current];
+  if (monthKey < current) return false;
+  return visibility[monthKey] ?? monthKey === current;
+}
+
+/** All months members may see and sign up for, in order. */
+export function memberMonths(today: string, visibility: MonthVisibility): string[] {
+  const candidates = new Set([monthKeyOf(today), ...Object.keys(visibility)]);
+  return [...candidates].filter((m) => isMonthVisible(m, today, visibility)).sort();
 }

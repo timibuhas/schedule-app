@@ -1,4 +1,4 @@
-import { CalendarPlus, CalendarX2, Pencil } from "lucide-react";
+import { CalendarPlus, CalendarX2, Eye, EyeOff, Pencil } from "lucide-react";
 import Link from "next/link";
 import {
   addService,
@@ -7,7 +7,7 @@ import {
   clearMonth,
   deleteService,
   saveTemplate,
-  setNextMonthOpen,
+  setMonthVisibility,
   updateService,
 } from "@/app/actions/admin";
 import { ActionForm } from "@/components/ActionForm";
@@ -18,13 +18,15 @@ import { EmptyState } from "@/components/EmptyState";
 import { Expandable } from "@/components/Expandable";
 import { MonthNav } from "@/components/MonthNav";
 import { PageHeader } from "@/components/PageHeader";
+import { Popover } from "@/components/Popover";
 import { StatTile } from "@/components/StatTile";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Tabs } from "@/components/Tabs";
 import { requireAdmin } from "@/lib/auth";
-import { addMonths, capitalize, formatDayLong, isValidMonthKey, monthKeyOf, monthLabel, monthName, RO_WEEKDAYS, todayKey } from "@/lib/dates";
+import { capitalize, formatDayLong, isValidMonthKey, monthKeyOf, monthName, RO_WEEKDAYS, todayKey } from "@/lib/dates";
 import { POSITION_LABELS } from "@/lib/positions";
-import { getMonthData, visibleMemberMonths, type MemberSummary, type MonthData, type ServiceView } from "@/lib/schedule";
+import type { MonthQuota } from "@/lib/quota";
+import { getMonthData, isMonthVisible, type MemberSummary, type MonthData, type ServiceView } from "@/lib/schedule";
 import { getSettings, type AppSettings } from "@/lib/settings";
 
 type Tab = "programari" | "implicit";
@@ -39,10 +41,12 @@ export default async function AdminProgramPage({ searchParams }: { searchParams:
   const tab: Tab = params.tab === "implicit" ? "implicit" : "programari";
   const [data, settings] = await Promise.all([getMonthData(monthKey), getSettings()]);
   const tabHref = (t: Tab) => `/admin/program?${new URLSearchParams({ luna: monthKey, tab: t })}`;
+  const isPast = monthKey < monthKeyOf(today);
 
   return (
     <>
       <PageHeader title="Program" />
+      {tab === "programari" && !isPast && <AddService monthKey={monthKey} today={today} />}
       <Tabs
         active={tab}
         tabs={[
@@ -51,16 +55,14 @@ export default async function AdminProgramPage({ searchParams }: { searchParams:
         ]}
       />
       {tab === "programari" && (
-        <>
-          <MonthNav monthKey={monthKey} basePath="/admin/program" query={{ tab }} />
-          <AssignmentsTab
-            data={data}
-            today={today}
-            showPast={params.trecute === "1"}
-            visible={await visibleMemberMonths(today, settings.openedMonth)}
-            tabHref={tabHref}
-          />
-        </>
+        <AssignmentsTab
+          data={data}
+          today={today}
+          showPast={params.trecute === "1"}
+          visible={isMonthVisible(monthKey, today, settings.monthVisibility)}
+          isPast={isPast}
+          tabHref={tabHref}
+        />
       )}
       {tab === "implicit" && <TemplateTab settings={settings} />}
     </>
@@ -75,130 +77,176 @@ function groupByDate(services: ServiceView[]): [string, ServiceView[]][] {
 
 // ---------- Programări ----------
 
-function AssignmentsTab({ data, today, showPast, visible, tabHref }: {
+function AssignmentsTab({ data, today, showPast, visible, isPast, tabHref }: {
   data: MonthData;
   today: string;
   showPast: boolean;
-  /** Months members currently see */
-  visible: string[];
+  /** Whether members currently see this month */
+  visible: boolean;
+  isPast: boolean;
   tabHref: (t: Tab) => string;
 }) {
-  const { quota } = data;
   const upcoming = data.services.filter((s) => s.date >= today);
   const past = data.services.filter((s) => s.date < today);
   const freeAll = data.services.reduce((n, s) => n + s.slots.filter((x) => !x.assignment).length, 0);
-  const freeUpcoming = upcoming.reduce((n, s) => n + s.slots.filter((x) => !x.assignment).length, 0);
-  const below = data.members.filter((m) => m.count.total < quota.min);
-  const canAdd = data.monthKey >= monthKeyOf(today);
 
   return (
-    <>
-      <MembersSee today={today} visible={visible} />
-      {canAdd && <AddService monthKey={data.monthKey} today={today} />}
+    <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-5">
+      <div className="min-w-0 space-y-5">
+        <MonthNav
+          monthKey={data.monthKey}
+          basePath="/admin/program"
+          query={{ tab: "programari" }}
+          titleAddon={!isPast && <VisibilityToggle monthKey={data.monthKey} visible={visible} />}
+        />
 
-      {data.services.length === 0 ? (
-        <EmptyState icon={CalendarX2} title={`Niciun program în ${monthName(data.monthKey)}`}>
-          {canAdd ? "Adaugă un program cu butonul de mai sus" : "Nu au existat programe în această lună"}, sau setează{" "}
-          <Link href={tabHref("implicit")} className="font-semibold text-brand-700 underline">Programul implicit</Link> pentru lunile noi.
-        </EmptyState>
-      ) : (
-        <>
-          <section className="card space-y-4">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatTile label="Programe" value={data.services.length} />
-              <StatTile label="Poziții libere" value={freeAll} tone={freeAll ? "warn" : "good"} hint={`din ${quota.totalSlots}`} />
-              <StatTile label="Ture obligatorii / membru" value={quota.min} hint={`maxim ${quota.max}`} />
-              <StatTile label="Membri sub minim" value={below.length} tone={below.length ? "warn" : "good"} hint={`din ${quota.members}`} />
+        {data.services.length === 0 ? (
+          <EmptyState icon={CalendarX2} title={`Niciun program în ${monthName(data.monthKey)}`}>
+            {isPast ? "Nu au existat programe în această lună" : "Adaugă un program cu butonul de sus"}, sau setează{" "}
+            <Link href={tabHref("implicit")} className="font-semibold text-brand-700 underline">Programul implicit</Link> pentru lunile noi.
+          </EmptyState>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <MemberStrip members={data.members} quota={data.quota} />
+              <div className="ml-auto shrink-0">
+                <Popover label={<>Rezumat · {freeAll} {freeAll === 1 ? "liberă" : "libere"}</>}>
+                  <MonthSummary data={data} today={today} freeAll={freeAll} />
+                </Popover>
+              </div>
             </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <ActionForm
-                action={autofillMonth}
-                confirm={{
-                  title: "Completezi automat pozițiile libere?",
-                  body: `Cele ${freeUpcoming} poziții libere din programele viitoare vor fi ocupate de membrii cu cele mai puține ture, echilibrat între camere și Live. Poți modifica apoi orice poziție.`,
-                  confirmLabel: "Completează",
-                }}
-              >
-                <input type="hidden" name="month" value={data.monthKey} />
-                <SubmitButton className="w-full sm:w-auto">Completează automat ({freeUpcoming})</SubmitButton>
-              </ActionForm>
-              <ActionForm
-                action={clearMonth}
-                confirm={{
-                  title: "Ștergi programările făcute de administrator?",
-                  body: "Sunt eliberate toate pozițiile viitoare din această lună alocate de un administrator (inclusiv prin completare automată). Înscrierile făcute de membri rămân.",
-                  confirmLabel: "Da, șterge",
-                  danger: true,
-                }}
-              >
-                <input type="hidden" name="month" value={data.monthKey} />
-                <SubmitButton variant="danger-outline" className="w-full sm:w-auto">Șterge programările admin</SubmitButton>
-              </ActionForm>
-            </div>
-            <details className="group">
-              <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold text-brand-800">
-                Ture pe membru în {monthName(data.monthKey)}
-              </summary>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {data.members.map((m) => (
-                  <li
-                    key={m.id}
-                    className={`badge text-sm ${m.count.total < quota.min ? "bg-amber-100 text-amber-900" : "bg-emerald-100 text-emerald-900"}`}
-                  >
-                    {m.name}: {m.count.total}/{quota.min}
-                    <span className="font-normal">{m.canDirect ? `(Live ${m.count.director})` : "(camere)"}</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          </section>
 
-          {freeAll === 0 && <Alert kind="success">Toate pozițiile din {monthName(data.monthKey)} sunt ocupate.</Alert>}
+            {past.length > 0 && (
+              <Link
+                href={`/admin/program?${new URLSearchParams({ luna: data.monthKey, tab: "programari", ...(showPast ? {} : { trecute: "1" }) })}`}
+                className="btn btn-ghost btn-sm w-full"
+              >
+                {showPast ? "Ascunde programele trecute" : `Arată programele trecute (${past.length})`}
+              </Link>
+            )}
+            {groupByDate(showPast ? data.services : upcoming).map(([date, services]) => (
+              <DayCard key={date} date={date} today={today}>
+                {services.map((s) => <AssignCard key={s.id} service={s} members={data.members} />)}
+              </DayCard>
+            ))}
+          </>
+        )}
+      </div>
 
-          {past.length > 0 && (
-            <Link
-              href={`/admin/program?${new URLSearchParams({ luna: data.monthKey, tab: "programari", ...(showPast ? {} : { trecute: "1" }) })}`}
-              className="btn btn-ghost btn-sm w-full"
-            >
-              {showPast ? "Ascunde programele trecute" : `Arată programele trecute (${past.length})`}
-            </Link>
-          )}
-          {groupByDate(showPast ? data.services : upcoming).map(([date, services]) => (
-            <DayCard key={date} date={date} today={today}>
-              {services.map((s) => <AssignCard key={s.id} service={s} members={data.members} />)}
-            </DayCard>
-          ))}
-        </>
-      )}
-    </>
+      {data.services.length > 0 && <MemberPanel members={data.members} quota={data.quota} monthKey={data.monthKey} />}
+    </div>
   );
 }
 
-/** Which months members can sign up for, with the switch to open next month early. */
-function MembersSee({ today, visible }: { today: string; visible: string[] }) {
-  const next = addMonths(monthKeyOf(today), 1);
-  const nextOpen = visible.includes(next);
+/** Eye icon next to the month name: whether members can see (and sign up for) this month. */
+function VisibilityToggle({ monthKey, visible }: { monthKey: string; visible: boolean }) {
+  const label = visible ? "Vizibilă pentru membri. Apasă pentru a o ascunde." : "Ascunsă membrilor. Apasă pentru a o afișa.";
   return (
-    <section className="card flex flex-wrap items-center justify-between gap-3">
-      <p className="text-sm text-slate-700">
-        Membrii văd: <b>{visible.map(monthLabel).join(" și ")}</b>
-      </p>
-      <ActionForm action={setNextMonthOpen}>
-        <input type="hidden" name="month" value={next} />
-        <input type="hidden" name="open" value={nextOpen ? "0" : "1"} />
-        <SubmitButton variant="secondary" size="sm">
-          {nextOpen ? `Închide ${monthLabel(next)} pentru membri` : `Deschide de acum ${monthLabel(next)}`}
-        </SubmitButton>
-      </ActionForm>
-    </section>
+    <ActionForm action={setMonthVisibility}>
+      <input type="hidden" name="month" value={monthKey} />
+      <input type="hidden" name="visible" value={visible ? "0" : "1"} />
+      <button
+        type="submit"
+        title={label}
+        aria-label={label}
+        className={`flex size-10 items-center justify-center rounded-full transition ${
+          visible ? "bg-brand-50 text-brand-700 hover:bg-brand-100" : "bg-slate-100 text-slate-500 hover:bg-slate-200"
+        }`}
+      >
+        {visible ? <Eye className="size-5" aria-hidden /> : <EyeOff className="size-5" aria-hidden />}
+      </button>
+    </ActionForm>
+  );
+}
+
+/** Stats and month-wide actions, shown in the "Rezumat" pop-up. */
+function MonthSummary({ data, today, freeAll }: { data: MonthData; today: string; freeAll: number }) {
+  const { quota } = data;
+  const freeUpcoming = data.services
+    .filter((s) => s.date >= today)
+    .reduce((n, s) => n + s.slots.filter((x) => !x.assignment).length, 0);
+  const below = data.members.filter((m) => m.count.total < quota.min);
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-2 gap-3">
+        <StatTile label="Programe" value={data.services.length} />
+        <StatTile label="Poziții libere" value={freeAll} tone={freeAll ? "warn" : "good"} hint={`din ${quota.totalSlots}`} />
+        <StatTile label="Ture obligatorii / membru" value={quota.min} hint={`maxim ${quota.max}`} />
+        <StatTile label="Membri sub minim" value={below.length} tone={below.length ? "warn" : "good"} hint={`din ${quota.members}`} />
+      </div>
+      {freeAll === 0 && <Alert kind="success">Toate pozițiile din {monthName(data.monthKey)} sunt ocupate.</Alert>}
+      <div className="flex flex-col gap-2">
+        <ActionForm
+          action={autofillMonth}
+          confirm={{
+            title: "Completezi automat pozițiile libere?",
+            body: `Cele ${freeUpcoming} poziții libere din programele viitoare vor fi ocupate de membrii cu cele mai puține ture, echilibrat între camere și Live. Poți modifica apoi orice poziție.`,
+            confirmLabel: "Completează",
+          }}
+        >
+          <input type="hidden" name="month" value={data.monthKey} />
+          <SubmitButton className="w-full">Completează automat ({freeUpcoming})</SubmitButton>
+        </ActionForm>
+        <ActionForm
+          action={clearMonth}
+          confirm={{
+            title: "Ștergi programările făcute de administrator?",
+            body: "Sunt eliberate toate pozițiile viitoare din această lună alocate de un administrator (inclusiv prin completare automată). Înscrierile făcute de membri rămân.",
+            confirmLabel: "Da, șterge",
+            danger: true,
+          }}
+        >
+          <input type="hidden" name="month" value={data.monthKey} />
+          <SubmitButton variant="danger-outline" className="w-full">Șterge programările admin</SubmitButton>
+        </ActionForm>
+      </div>
+    </div>
+  );
+}
+
+function memberTone(total: number, quota: MonthQuota) {
+  return total < quota.min ? "bg-amber-100 text-amber-900 ring-amber-200" : "bg-emerald-100 text-emerald-900 ring-emerald-200";
+}
+
+/** Shifts per member as a scrollable row (phones and tablets; the side panel takes over on wide screens). */
+function MemberStrip({ members, quota }: { members: MemberSummary[]; quota: MonthQuota }) {
+  return (
+    <ul className="order-last -mx-1 flex min-w-0 basis-full gap-2 overflow-x-auto px-1 pb-1 lg:hidden" aria-label="Ture pe membru">
+      {members.map((m) => (
+        <li key={m.id} className={`badge shrink-0 py-1 text-sm ring-1 ring-inset ${memberTone(m.count.total, quota)}`}>
+          {m.name} {m.count.total}/{quota.min}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Shifts per member, always visible next to the schedule on wide screens. */
+function MemberPanel({ members, quota, monthKey }: { members: MemberSummary[]; quota: MonthQuota; monthKey: string }) {
+  return (
+    <aside className="card sticky top-20 hidden p-4 lg:block" aria-label="Ture pe membru">
+      <h3 className="font-bold text-slate-900">Ture pe membru</h3>
+      <p className="mb-3 text-xs text-slate-600">{capitalize(monthName(monthKey))} · minim {quota.min}</p>
+      <ul className="space-y-1.5">
+        {members.map((m) => (
+          <li key={m.id} className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-sm ring-1 ring-inset ${memberTone(m.count.total, quota)}`}>
+            <span className="truncate font-medium">{m.name}</span>
+            <span className="shrink-0 font-semibold">
+              {m.count.total}/{quota.min}
+              {m.canDirect && <span className="ml-1 font-normal">· Live {m.count.director}</span>}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </aside>
   );
 }
 
 function AddService({ monthKey, today }: { monthKey: string; today: string }) {
   const firstFutureDay = `${monthKey}-01` > today ? `${monthKey}-01` : today;
   return (
-    <section className="card">
-      <Expandable label="Adaugă program" variant="primary" icon={<CalendarPlus className="size-4" aria-hidden />}>
+    <Expandable label="Adaugă program" variant="primary" icon={<CalendarPlus className="size-4" aria-hidden />}>
+      <div className="card">
         <ActionForm action={addService} feedback="inline" resetOnSuccess className="grid gap-3 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end">
           <div>
             <label htmlFor="add-date" className="label">Data</label>
@@ -214,8 +262,8 @@ function AddService({ monthKey, today }: { monthKey: string; today: string }) {
           </div>
           <SubmitButton>Adaugă</SubmitButton>
         </ActionForm>
-      </Expandable>
-    </section>
+      </div>
+    </Expandable>
   );
 }
 

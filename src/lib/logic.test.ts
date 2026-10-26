@@ -6,7 +6,7 @@ import { adminAlertDate, adminAlertMessage, reminderDates, reminderMessage, warn
 import { localPhone, normalizePhone } from "./phone";
 import { POSITIONS } from "./positions";
 import { addToCount, cameraMaxFor, computeQuota, emptyCount, isCameraInRotation, signUpBlockReason, type MemberCount } from "./quota";
-import { memberMonths } from "./schedule";
+import { isMonthVisible, memberMonths } from "./schedule";
 import { toGsm } from "./sms";
 import { normalizeUsername } from "./username";
 import { DEFAULT_TEMPLATE, normalizeTime, parseTemplate, parseTimes, templateServices } from "./template";
@@ -196,13 +196,13 @@ describe("notification rules", () => {
     expect(adminAlertDate("2026-10-29")).toBe("2026-11-01"); // Thursday -> Sunday
     expect(adminAlertDate("2026-12-02")).toBe("2026-12-05"); // works for a Saturday programme too
   });
-  it("warns about the current month, and the next only when it is open", () => {
-    expect(warningMonths("2026-11-03", null)).toEqual(["2026-11"]);
-    expect(warningMonths("2026-11-17", null)).toEqual(["2026-11"]);
-    expect(warningMonths("2026-11-20", null)).toEqual([]);
-    expect(warningMonths("2026-11-27", "2026-12")).toEqual(["2026-12"]);
-    expect(warningMonths("2026-12-20", "2027-01")).toEqual(["2027-01"]);
-    expect(warningMonths("2026-11-06", "2026-12")).toEqual([]);
+  it("warns about the current month, and the next only when it is shown", () => {
+    expect(warningMonths("2026-11-03", false)).toEqual(["2026-11"]);
+    expect(warningMonths("2026-11-17", false)).toEqual(["2026-11"]);
+    expect(warningMonths("2026-11-20", false)).toEqual([]);
+    expect(warningMonths("2026-11-27", true)).toEqual(["2026-12"]);
+    expect(warningMonths("2026-12-20", true)).toEqual(["2027-01"]);
+    expect(warningMonths("2026-11-06", true)).toEqual([]);
   });
   it("builds short GSM-safe messages", () => {
     const msg = reminderMessage("Ion Popescu", "2026-11-01", [
@@ -218,12 +218,18 @@ describe("notification rules", () => {
   });
 });
 
-describe("open months", () => {
-  it("shows October and November now, then only the current month", () => {
-    expect(memberMonths("2026-10-24", "2026-11")).toEqual(["2026-10", "2026-11"]);
-    expect(memberMonths("2026-11-24", "2026-11")).toEqual(["2026-11"]);
-    expect(memberMonths("2026-12-01", "2026-11")).toEqual(["2026-12"]);
-    expect(memberMonths("2026-12-25", "2027-01")).toEqual(["2026-12", "2027-01"]); // admin opened January early
+describe("month visibility", () => {
+  it("shows the current month by default and future months only when switched on", () => {
+    expect(memberMonths("2026-11-10", {})).toEqual(["2026-11"]);
+    expect(memberMonths("2026-10-24", { "2026-11": true })).toEqual(["2026-10", "2026-11"]);
+    expect(memberMonths("2026-12-25", { "2027-01": true, "2027-02": true })).toEqual(["2026-12", "2027-01", "2027-02"]);
+  });
+  it("never shows past months, and lets the admin hide any month", () => {
+    expect(memberMonths("2026-12-01", { "2026-11": true })).toEqual(["2026-12"]);
+    expect(memberMonths("2026-11-10", { "2026-11": false })).toEqual([]);
+    expect(memberMonths("2026-11-10", { "2026-11": false, "2026-12": true })).toEqual(["2026-12"]);
+    expect(isMonthVisible("2026-12", "2026-11-10", { "2026-12": false })).toBe(false);
+    expect(isMonthVisible("2026-12", "2026-12-01", {})).toBe(true); // becomes current: shown automatically
   });
 });
 
