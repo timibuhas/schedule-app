@@ -36,8 +36,9 @@ export function Popover({ label, children, align = "right" }: { label: ReactNode
       </button>
       {open && (
         <div
-          className={`absolute top-full z-20 mt-2 w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl ${
-            align === "right" ? "right-0" : "left-0"
+          // Phones: full screen width (wherever the button is); larger screens: anchored under the button.
+          className={`absolute top-full z-20 mt-2 w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-slate-200 bg-white p-4 shadow-xl max-sm:fixed max-sm:inset-x-4 max-sm:top-auto max-sm:w-auto ${
+            align === "right" ? "sm:right-0" : "sm:left-0"
           }`}
         >
           {children}

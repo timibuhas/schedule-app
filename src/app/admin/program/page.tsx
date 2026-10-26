@@ -42,11 +42,17 @@ export default async function AdminProgramPage({ searchParams }: { searchParams:
   const [data, settings] = await Promise.all([getMonthData(monthKey), getSettings()]);
   const tabHref = (t: Tab) => `/admin/program?${new URLSearchParams({ luna: monthKey, tab: t })}`;
   const isPast = monthKey < monthKeyOf(today);
+  // "Rezumat" sits next to "Adaugă program" (alone on past months, where nothing can be added).
+  const summary = data.services.length > 0 && (
+    <Popover label="Rezumat" align="left">
+      <MonthSummary data={data} today={today} />
+    </Popover>
+  );
 
   return (
     <>
       <PageHeader title="Program" />
-      {tab === "programari" && !isPast && <AddService monthKey={monthKey} today={today} />}
+      {tab === "programari" && (isPast ? summary : <AddService monthKey={monthKey} today={today} extra={summary} />)}
       <Tabs
         active={tab}
         tabs={[
@@ -88,7 +94,6 @@ function AssignmentsTab({ data, today, showPast, visible, isPast, tabHref }: {
 }) {
   const upcoming = data.services.filter((s) => s.date >= today);
   const past = data.services.filter((s) => s.date < today);
-  const freeAll = data.services.reduce((n, s) => n + s.slots.filter((x) => !x.assignment).length, 0);
 
   return (
     <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-5">
@@ -107,14 +112,7 @@ function AssignmentsTab({ data, today, showPast, visible, isPast, tabHref }: {
           </EmptyState>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-2">
-              <MemberStrip members={data.members} quota={data.quota} />
-              <div className="ml-auto shrink-0">
-                <Popover label={<>Rezumat · {freeAll} {freeAll === 1 ? "liberă" : "libere"}</>}>
-                  <MonthSummary data={data} today={today} freeAll={freeAll} />
-                </Popover>
-              </div>
-            </div>
+            <MemberStrip members={data.members} quota={data.quota} />
 
             {past.length > 0 && (
               <Link
@@ -160,8 +158,9 @@ function VisibilityToggle({ monthKey, visible }: { monthKey: string; visible: bo
 }
 
 /** Stats and month-wide actions, shown in the "Rezumat" pop-up. */
-function MonthSummary({ data, today, freeAll }: { data: MonthData; today: string; freeAll: number }) {
+function MonthSummary({ data, today }: { data: MonthData; today: string }) {
   const { quota } = data;
+  const freeAll = data.services.reduce((n, s) => n + s.slots.filter((x) => !x.assignment).length, 0);
   const freeUpcoming = data.services
     .filter((s) => s.date >= today)
     .reduce((n, s) => n + s.slots.filter((x) => !x.assignment).length, 0);
@@ -211,7 +210,7 @@ function memberTone(total: number, quota: MonthQuota) {
 /** Shifts per member as a scrollable row (phones and tablets; the side panel takes over on wide screens). */
 function MemberStrip({ members, quota }: { members: MemberSummary[]; quota: MonthQuota }) {
   return (
-    <ul className="order-last -mx-1 flex min-w-0 basis-full gap-2 overflow-x-auto px-1 pb-1 lg:hidden" aria-label="Ture pe membru">
+    <ul className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 lg:hidden" aria-label="Ture pe membru">
       {members.map((m) => (
         <li key={m.id} className={`badge shrink-0 py-1 text-sm ring-1 ring-inset ${memberTone(m.count.total, quota)}`}>
           {m.name} {m.count.total}/{quota.min}
@@ -242,10 +241,10 @@ function MemberPanel({ members, quota, monthKey }: { members: MemberSummary[]; q
   );
 }
 
-function AddService({ monthKey, today }: { monthKey: string; today: string }) {
+function AddService({ monthKey, today, extra }: { monthKey: string; today: string; extra?: React.ReactNode }) {
   const firstFutureDay = `${monthKey}-01` > today ? `${monthKey}-01` : today;
   return (
-    <Expandable label="Adaugă program" variant="primary" icon={<CalendarPlus className="size-4" aria-hidden />}>
+    <Expandable label="Adaugă program" variant="primary" icon={<CalendarPlus className="size-4" aria-hidden />} actions={extra}>
       <div className="card">
         <ActionForm action={addService} feedback="inline" resetOnSuccess className="grid gap-3 sm:grid-cols-[auto_auto_1fr_auto] sm:items-end">
           <div>
