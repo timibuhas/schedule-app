@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { ChevronDown, UserPlus, Users } from "lucide-react";
-import { addMember, rejectMember, resetPassword, setCanDirect, setMemberStatus } from "@/app/actions/admin";
+import { addMember, deleteMember, rejectMember, resetPassword, setCanDirect, setMemberStatus } from "@/app/actions/admin";
 import { ActionForm } from "@/components/ActionForm";
 import { EmptyState } from "@/components/EmptyState";
 import { Field } from "@/components/Field";
@@ -71,7 +71,10 @@ export default async function MembersPage() {
             {inactive.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <Person user={u} />
-                <StatusButton user={u} status="ACTIVE" label="Reactivează" variant="secondary" />
+                <div className="flex flex-wrap gap-2">
+                  <StatusButton user={u} status="ACTIVE" label="Reactivează" variant="secondary" />
+                  <DeleteButton user={u} />
+                </div>
               </li>
             ))}
           </ul>
@@ -150,7 +153,7 @@ function ManagedRow({ user }: { user: User }) {
               <SubmitButton variant="secondary">Resetează parola</SubmitButton>
             </ActionForm>
           </div>
-          <div className="border-t border-slate-200 pt-4">
+          <div className="flex flex-wrap gap-2 border-t border-slate-200 pt-4">
             <StatusButton
               user={user}
               status="INACTIVE"
@@ -163,6 +166,7 @@ function ManagedRow({ user }: { user: User }) {
                 danger: true,
               }}
             />
+            <DeleteButton user={user} />
           </div>
         </div>
       </details>
@@ -182,6 +186,24 @@ function StatusButton({ user, status, label, variant = "primary", confirm }: {
       <input type="hidden" name="userId" value={user.id} />
       <input type="hidden" name="status" value={status} />
       <SubmitButton variant={variant}>{label}</SubmitButton>
+    </ActionForm>
+  );
+}
+
+/** Permanent delete; deactivating is the reversible alternative that keeps the history. */
+function DeleteButton({ user }: { user: User }) {
+  return (
+    <ActionForm
+      action={deleteMember}
+      confirm={{
+        title: `Ștergi definitiv pe ${user.name}?`,
+        body: "Contul și toate turele persoanei (inclusiv cele trecute) vor fi șterse și vor dispărea din statistici. Acțiunea nu poate fi anulată. Dacă vrei să păstrezi istoricul, folosește Dezactivează.",
+        confirmLabel: "Șterge definitiv",
+        danger: true,
+      }}
+    >
+      <input type="hidden" name="userId" value={user.id} />
+      <SubmitButton variant="danger-outline">Șterge definitiv</SubmitButton>
     </ActionForm>
   );
 }

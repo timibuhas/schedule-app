@@ -50,6 +50,17 @@ export async function rejectMember(_prev: ActionState, formData: FormData): Prom
   return { ok: "Cerere respinsă." };
 }
 
+/** Permanently deletes a member together with all their shifts (past ones too, so statistics change). */
+export async function deleteMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const member = await findMember(formData);
+  if (!member) return { error: "Membrul nu a fost găsit." };
+  // Assignments are removed by the database (onDelete: Cascade).
+  await db.user.delete({ where: { id: member.id } });
+  revalidateAll();
+  return { ok: `${member.name} a fost șters definitiv.` };
+}
+
 export async function setCanDirect(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
   const member = await findMember(formData);
