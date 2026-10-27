@@ -8,7 +8,7 @@ import { requireAdmin } from "@/lib/auth";
 import { autofill } from "@/lib/autofill";
 import { addMonths, formatDayLong, fromDayKey, isValidMonthKey, monthKeyOf, monthLabel, RO_WEEKDAYS, todayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { normalizeUsername, USERNAME_RULES } from "@/lib/username";
+import { readProfileFields } from "@/lib/profile";
 import { POSITION_LABELS, POSITIONS } from "@/lib/positions";
 import { ensureMonth, getMonthData, getRoleHistory } from "@/lib/schedule";
 import { sendSms } from "@/lib/notifications";
@@ -101,16 +101,25 @@ export async function resetPassword(_prev: ActionState, formData: FormData): Pro
 
 export async function addMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
-  const name = String(formData.get("name") ?? "").trim();
-  const username = normalizeUsername(String(formData.get("username") ?? ""));
   const password = String(formData.get("password") ?? "");
-  if (name.length < 3 || name.length > 60) return { error: "Introdu numele complet (3–60 caractere)." };
-  if (!username) return { error: `Nume de utilizator invalid. ${USERNAME_RULES}` };
+  const fields = await readProfileFields(formData, { phoneRequired: false });
+  if ("error" in fields) return fields;
   if (password.length < 6) return { error: "Parola trebuie să aibă minim 6 caractere." };
-  if (await db.user.findUnique({ where: { username } })) return { error: "Numele de utilizator este deja folosit." };
-  await db.user.create({ data: { name, username, passwordHash: await bcrypt.hash(password, 10), status: "ACTIVE" } });
+  await db.user.create({ data: { ...fields, passwordHash: await bcrypt.hash(password, 10), status: "ACTIVE" } });
   revalidateAll();
-  return { ok: `${name} a fost adăugat. Se autentifică cu „${username}”.` };
+  return { ok: `${fields.name} a fost adăugat. Se autentifică cu „${fields.username}”.` };
+}
+
+/** Admin edits a member's name, username and phone (the admin's own details are edited in Profil). */
+export async function updateMember(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const member = await findMember(formData);
+  if (!member) return { error: "Membrul nu a fost găsit." };
+  const fields = await readProfileFields(formData, { phoneRequired: false, currentUserId: member.id });
+  if ("error" in fields) return fields;
+  await db.user.update({ where: { id: member.id }, data: fields });
+  revalidateAll();
+  return { ok: `Datele lui ${fields.name} au fost salvate.` };
 }
 
 // ---------- Schedule ----------

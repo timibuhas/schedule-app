@@ -18,9 +18,10 @@ Aplicație web pentru programarea echipei de producție live a bisericii.
 | O singură poziție pe program | Poți face ambele programe din aceeași zi, dar nu două poziții în același program. |
 | Lună deschisă | Membrii văd și se înscriu doar în luna curentă. Administratorul poate deschide mai devreme luna următoare („Deschide de acum…”). La lansare, noiembrie 2026 este deschis, pentru că octombrie e aproape terminat. |
 | Retragere | Membrul se poate retrage singur cu cel puțin 3 zile înainte (până joi, pentru duminică). După aceea, doar administratorul îl poate muta. |
-| Membri noi | Se înregistrează cu nume, **nume de utilizator** și parolă și așteaptă aprobarea unui administrator. Primul cont creat devine automat administrator. |
+| Membri noi | Se înregistrează cu nume, **nume de utilizator**, **telefon** (pentru SMS) și parolă și așteaptă aprobarea unui administrator. Primul cont creat devine automat administrator. |
 | Poziția Live | Doar membrii marcați de administrator („Poate fi pe poziția Live”, pagina Membri). Turele Live se împart egal între ei, iar fiecare face și camere: nu poate sta doar pe Live. Ceilalți membri stau doar la camere. |
 | Rotația camerelor | Fiecare membru alternează Camera față / mijloc / spate: se poate înscrie doar la camera la care a fost cel mai rar în luna respectivă (de exemplu 2-1-1, niciodată de 4 ori aceeași). Completarea automată respectă aceeași regulă. |
+| Editare membri | Administratorul poate modifica numele, numele de utilizator și telefonul oricărui membru (Membri → Gestionează). |
 | Administrator | Există un singur cont de administrator (primul cont creat, sau cel creat automat la publicare din `ADMIN_USERNAME` / `ADMIN_PASSWORD`; implicit utilizatorul `admin`). Nu se înscrie pe ture; toate celelalte conturi sunt membri. |
 | Programe personalizate | **Program → Adaugă program** (orice zi și oră), **Modifică data, ora sau nota**, **Șterge programul**. **Program implicit pentru lunile noi** stabilește zilele și orele pentru lunile care nu au fost încă generate. |
 
@@ -57,6 +58,7 @@ git push -u origin main
 | `ADMIN_PASSWORD` | parola administratorului; contul se creează automat la prima publicare |
 | `CRON_SECRET` | text aleatoriu lung; protejează job-ul zilnic de SMS |
 | `SMSGATE_USERNAME`, `SMSGATE_PASSWORD` | din aplicația de pe telefon (vezi pasul 4) |
+| `SMSGATE_PASSPHRASE` | fraza de criptare, identică cu cea din aplicația de pe telefon (vezi pasul 4) |
 
 3. *Deploy*. La fiecare publicare, tabelele din baza de date se creează sau se actualizează automat.
 4. Deschide aplicația → **Înregistrează-te**. **Primul cont devine administrator** și este activ imediat.
@@ -66,9 +68,10 @@ git push -u origin main
 ### 4. SMS prin telefonul Android
 1. Pe un telefon Android cu cartelă (ideal unul dedicat, cu abonament cu SMS nelimitate), instalează **SMS Gateway for Android** din Google Play sau de pe GitHub (`capcom6/android-sms-gateway`).
 2. În aplicație: activează **Cloud server**, apoi **Online**. Notează **utilizatorul** și **parola** afișate.
-3. Setări telefon → Aplicații → SMS Gateway → Baterie → **Fără restricții**; ține telefonul la încărcat și conectat la internet.
-4. În Vercel adaugă `SMSGATE_USERNAME`, `SMSGATE_PASSWORD` și `CRON_SECRET`, apoi **Redeploy**.
-5. În aplicație: **Admin → SMS → Trimite test**. Dacă primești SMS-ul, pornește **Trimite SMS-uri automate**.
+3. **Criptare:** în setările aplicației, la criptare (encryption), introdu o **frază secretă** lungă. Aceeași frază merge în Vercel ca `SMSGATE_PASSPHRASE`. Astfel serverul sms-gate.app nu poate citi nici textul, nici numerele.
+4. Setări telefon → Aplicații → SMS Gateway → Baterie → **Fără restricții**; ține telefonul la încărcat și conectat la internet.
+5. În Vercel adaugă `SMSGATE_USERNAME`, `SMSGATE_PASSWORD`, `SMSGATE_PASSPHRASE` și `CRON_SECRET`, apoi **Redeploy**.
+6. În aplicație: **Admin → SMS → Trimite test**. Dacă primești SMS-ul, pornește **Trimite SMS-uri automate**.
 
 Job-ul rulează zilnic la ~09:00–10:00, ora României (Vercel Cron, `vercel.json`). Același SMS nu se trimite de două ori. Recomandat: blochează la operator SMS-urile cu suprataxă și internaționale pe cartela respectivă.
 

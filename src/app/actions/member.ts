@@ -7,8 +7,7 @@ import type { ActionState } from "@/lib/action-state";
 import { requireUser } from "@/lib/auth";
 import { dayKey, monthKeyOf, todayKey } from "@/lib/dates";
 import { db } from "@/lib/db";
-import { normalizePhone } from "@/lib/phone";
-import { normalizeUsername, USERNAME_RULES } from "@/lib/username";
+import { readProfileFields } from "@/lib/profile";
 import { POSITIONS } from "@/lib/positions";
 import { emptyCount, signUpBlockReason } from "@/lib/quota";
 import { canWithdraw, getMonthData, isMonthVisible } from "@/lib/schedule";
@@ -74,20 +73,10 @@ export async function withdraw(_prev: ActionState, formData: FormData): Promise<
 
 export async function updateProfile(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await requireUser();
-  const name = String(formData.get("name") ?? "").trim();
-  const username = normalizeUsername(String(formData.get("username") ?? ""));
-  const rawPhone = String(formData.get("phone") ?? "").trim();
-  const phone = rawPhone ? normalizePhone(rawPhone) : null; // optional
-  if (name.length < 3 || name.length > 60) return { error: "Introdu numele complet (3–60 caractere)." };
-  if (!username) return { error: `Nume de utilizator invalid. ${USERNAME_RULES}` };
-  if (rawPhone && !phone) return { error: "Număr de telefon invalid (ex: 0722 123 456) sau lasă câmpul gol." };
-  if (username !== user.username && (await db.user.findUnique({ where: { username } }))) {
-    return { error: "Numele de utilizator este deja folosit. Alege altul." };
-  }
-  if (phone && phone !== user.phone && (await db.user.findUnique({ where: { phone } }))) {
-    return { error: "Numărul este folosit de alt cont." };
-  }
-  await db.user.update({ where: { id: user.id }, data: { name, username, phone } });
+  // Phone stays optional here: clearing it is how a member opts out of SMS.
+  const fields = await readProfileFields(formData, { phoneRequired: false, currentUserId: user.id });
+  if ("error" in fields) return fields;
+  await db.user.update({ where: { id: user.id }, data: fields });
   revalidateSchedule();
   return { ok: "Profil actualizat." };
 }

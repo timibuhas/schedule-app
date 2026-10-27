@@ -1,6 +1,6 @@
 import type { User } from "@prisma/client";
 import { ChevronDown, UserPlus, Users } from "lucide-react";
-import { addMember, deleteMember, rejectMember, resetPassword, setCanDirect, setMemberStatus } from "@/app/actions/admin";
+import { addMember, deleteMember, rejectMember, resetPassword, setCanDirect, setMemberStatus, updateMember } from "@/app/actions/admin";
 import { ActionForm } from "@/components/ActionForm";
 import { EmptyState } from "@/components/EmptyState";
 import { Field } from "@/components/Field";
@@ -85,11 +85,12 @@ export default async function MembersPage() {
         <h2 className="mb-4 flex items-center gap-2 font-bold text-slate-900">
           <UserPlus className="size-5 text-brand-700" aria-hidden /> Adaugă membru
         </h2>
-        <ActionForm action={addMember} feedback="inline" resetOnSuccess className="grid gap-3 sm:grid-cols-3">
+        <ActionForm action={addMember} feedback="inline" resetOnSuccess className="grid gap-3 sm:grid-cols-2">
           <Field label="Nume complet" name="name" required />
           <Field label="Nume de utilizator" name="username" autoCapitalize="none" spellCheck={false} placeholder="ex: ion.popescu" required />
+          <Field label="Telefon (opțional)" name="phone" type="tel" inputMode="tel" placeholder="07xx xxx xxx" hint="Pentru reamintiri prin SMS." />
           <Field label="Parolă inițială" name="password" minLength={6} hint="Minim 6 caractere." required />
-          <SubmitButton className="sm:col-span-3 sm:justify-self-start">Adaugă membru</SubmitButton>
+          <SubmitButton className="sm:col-span-2 sm:justify-self-start">Adaugă membru</SubmitButton>
         </ActionForm>
       </section>
     </>
@@ -125,6 +126,29 @@ function ManagedRow({ user }: { user: User }) {
           </span>
         </summary>
         <div className="mt-2 mb-3 space-y-4 rounded-xl bg-slate-50 p-4">
+          <ActionForm action={updateMember} feedback="inline" className="grid gap-3 border-b border-slate-200 pb-4 sm:grid-cols-3">
+            <input type="hidden" name="userId" value={user.id} />
+            <Field id={`name-${user.id}`} label="Nume complet" name="name" defaultValue={user.name} required />
+            <Field
+              id={`username-${user.id}`}
+              label="Nume de utilizator"
+              name="username"
+              defaultValue={user.username}
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
+            <Field
+              id={`phone-${user.id}`}
+              label="Telefon"
+              name="phone"
+              type="tel"
+              inputMode="tel"
+              defaultValue={user.phone ? localPhone(user.phone) : ""}
+              placeholder="fără telefon"
+            />
+            <SubmitButton variant="secondary" className="sm:col-span-3 sm:justify-self-start">Salvează datele</SubmitButton>
+          </ActionForm>
           <ActionForm
             action={setCanDirect}
             confirm={

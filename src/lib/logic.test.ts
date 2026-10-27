@@ -8,6 +8,7 @@ import { POSITIONS } from "./positions";
 import { addToCount, cameraMaxFor, computeQuota, emptyCount, isCameraInRotation, signUpBlockReason, type MemberCount } from "./quota";
 import { isMonthVisible, memberMonths } from "./schedule";
 import { toGsm } from "./sms";
+import { decryptFromGateway, encryptForGateway } from "./sms-crypto";
 import { normalizeUsername } from "./username";
 import { DEFAULT_TEMPLATE, normalizeTime, parseTemplate, parseTimes, templateServices } from "./template";
 
@@ -271,5 +272,30 @@ describe("username", () => {
     expect(normalizeUsername("ion popescu")).toBeNull(); // space
     expect(normalizeUsername("ștefan")).toBeNull(); // diacritics
     expect(normalizeUsername("a".repeat(31))).toBeNull(); // too long
+  });
+});
+
+describe("SMS gateway encryption", () => {
+  const phrase = "fraza-secreta-de-test";
+  it("uses the documented format", () => {
+    const enc = encryptForGateway("+40722123456", phrase);
+    expect(enc).toMatch(/^\$aes-256-cbc\/pbkdf2-sha1\$i=100000\$[A-Za-z0-9+/]+=*\$[A-Za-z0-9+/]+=*$/);
+    expect(Buffer.from(enc.split("$")[3], "base64")).toHaveLength(16); // 16-byte salt (also the IV)
+  });
+  it("decrypts back to the original, with a fresh salt every time", () => {
+    const text = "Atentie Ion: ai 1/4 ture obligatorii in noiembrie.";
+    const a = encryptForGateway(text, phrase);
+    const b = encryptForGateway(text, phrase);
+    expect(a).not.toBe(b);
+    expect(decryptFromGateway(a, phrase)).toBe(text);
+    expect(decryptFromGateway(b, phrase)).toBe(text);
+  });
+  it("cannot be read with a different passphrase", () => {
+    const enc = encryptForGateway("+40722123456", phrase);
+    expect(() => {
+      // A wrong key almost always breaks the padding; if not, it yields garbage.
+      if (decryptFromGateway(enc, "alta-fraza") === "+40722123456") throw new Error("decrypted!");
+      throw new Error("garbage");
+    }).toThrow();
   });
 });
