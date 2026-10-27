@@ -36,7 +36,7 @@ export default async function ProfilePage() {
               inputMode="tel"
               defaultValue={user.phone ? localPhone(user.phone) : ""}
               placeholder="07xx xxx xxx"
-              hint="Doar pentru contact. Poți lăsa gol."
+              hint="Pentru reamintiri prin SMS. Poți lăsa gol."
             />
             <SubmitButton>Salvează modificările</SubmitButton>
           </ActionForm>

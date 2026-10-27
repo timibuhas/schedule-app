@@ -66,7 +66,8 @@ async function main() {
     const r = await get(p, admin.id);
     check(`admin ${p}`, r.status === 200, String(r.status));
   }
-  check("SMS page is gone", (await get("/admin/sms", admin.id)).status === 404);
+  check("admin SMS page", (await get("/admin/sms", admin.id)).status === 200);
+  check("daily SMS job rejects missing secret", (await get("/api/cron/daily")).status === 401);
 }
 
 main()

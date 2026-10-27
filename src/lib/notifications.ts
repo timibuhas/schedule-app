@@ -22,8 +22,10 @@ export interface SentSms extends PlannedSms {
   response?: string;
 }
 
+/** Public address for links in SMS: APP_URL if set, else Vercel's production domain, else local. */
 function appUrl(): string {
-  return (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  return (process.env.APP_URL || (production ? `https://${production}` : "http://localhost:3000")).replace(/\/$/, "");
 }
 
 /**

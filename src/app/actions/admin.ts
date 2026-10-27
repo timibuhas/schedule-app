@@ -11,7 +11,9 @@ import { db } from "@/lib/db";
 import { normalizeUsername, USERNAME_RULES } from "@/lib/username";
 import { POSITION_LABELS, POSITIONS } from "@/lib/positions";
 import { ensureMonth, getMonthData, getRoleHistory } from "@/lib/schedule";
-import { setMonthVisible, setTemplate } from "@/lib/settings";
+import { sendSms } from "@/lib/notifications";
+import { normalizePhone } from "@/lib/phone";
+import { setMonthVisible, setSetting, setTemplate, type BooleanSetting } from "@/lib/settings";
 import { normalizeTime, parseTimes, type TemplateSlot } from "@/lib/template";
 
 function revalidateAll() {
@@ -281,3 +283,31 @@ export async function clearMonth(_prev: ActionState, formData: FormData): Promis
   return { ok: `Au fost șterse ${res.count} alocări făcute de administrator (doar viitoare).` };
 }
 
+
+// ---------- SMS ----------
+
+export async function toggleSmsSetting(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const key = String(formData.get("key")) as BooleanSetting;
+  if (!["smsEnabled", "reminderDayBefore"].includes(key)) return { error: "Setare invalidă." };
+  const on = formData.get("value") === "1";
+  await setSetting(key, on);
+  revalidatePath("/admin/sms");
+  return { ok: key === "smsEnabled" ? (on ? "SMS-urile automate sunt pornite." : "SMS-urile automate sunt oprite.") : "Setare salvată." };
+}
+
+export async function sendTestSms(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const phone = normalizePhone(String(formData.get("phone") ?? ""));
+  if (!phone) return { error: "Număr de telefon invalid (ex: 0722 123 456)." };
+  const res = await sendSms({
+    type: "TEST",
+    userId: null,
+    name: admin.name,
+    phone,
+    message: "Test SMS de la Geneza Live. Totul functioneaza!",
+    dedupeKey: null,
+  });
+  revalidatePath("/admin/sms");
+  return res.status === "trimis" ? { ok: "SMS trimis către telefonul gateway." } : { error: `Trimitere eșuată: ${res.response ?? ""}` };
+}

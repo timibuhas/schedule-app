@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarDays, ClipboardList, UserRound, Users } from "lucide-react";
+import { BarChart3, CalendarDays, ClipboardList, MessageSquare, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -15,6 +15,7 @@ const ADMIN_LINKS = [
   { href: "/admin/program", label: "Program", Icon: CalendarDays },
   { href: "/admin/membri", label: "Membri", Icon: Users },
   { href: "/admin/statistici", label: "Statistici", Icon: BarChart3 },
+  { href: "/admin/sms", label: "SMS", Icon: MessageSquare },
   { href: "/app/profil", label: "Profil", Icon: UserRound },
 ];
 
