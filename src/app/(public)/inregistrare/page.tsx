@@ -25,16 +25,6 @@ export default function RegisterPage() {
           hint={`Cu el vei intra în cont. ${USERNAME_RULES}`}
           required
         />
-        <Field
-          label="Telefon"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="07xx xxx xxx"
-          hint="Pentru reamintiri prin SMS despre turele tale."
-          required
-        />
         <Field label="Parolă" name="password" type="password" autoComplete="new-password" hint="Minim 6 caractere." required minLength={6} />
         <Field label="Confirmă parola" name="confirm" type="password" autoComplete="new-password" required minLength={6} />
         <SubmitButton className="w-full">Creează cont</SubmitButton>

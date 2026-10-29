@@ -11,7 +11,9 @@ import { normalizeUsername } from "@/lib/username";
 export async function register(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const password = String(formData.get("password") ?? "");
   const confirm = String(formData.get("confirm") ?? "");
-  const fields = await readProfileFields(formData, { phoneRequired: true });
+  // No phone at registration; members add it in Profil (or the admin adds it) to get SMS.
+  formData.delete("phone");
+  const fields = await readProfileFields(formData, { phoneRequired: false });
   if ("error" in fields) return fields;
   if (password.length < 6) return { error: "Parola trebuie să aibă minim 6 caractere." };
   if (password !== confirm) return { error: "Parolele nu coincid." };
