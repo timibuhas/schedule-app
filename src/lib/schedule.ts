@@ -1,6 +1,6 @@
 import type { Position } from "@prisma/client";
 import { db } from "./db";
-import { addDays, dayKey, fromDayKey, monthKeyOf, monthRange, todayKey } from "./dates";
+import { dayKey, fromDayKey, monthKeyOf, monthRange, todayKey } from "./dates";
 import { POSITIONS } from "./positions";
 import { addToCount, computeQuota, emptyCount, type MemberCount, type MonthQuota } from "./quota";
 import { getSettings, type MonthVisibility } from "./settings";
@@ -114,11 +114,6 @@ export async function getRoleHistory(from: Date, to: Date): Promise<Record<strin
   const result: Record<string, MemberCount> = {};
   for (const r of rows) addToCount((result[r.userId] ??= emptyCount()), r.position);
   return result;
-}
-
-/** Members can withdraw from a slot until 3 days before the programme (Thursday for a Sunday). */
-export function canWithdraw(serviceDate: string, today: string = todayKey()): boolean {
-  return today <= addDays(serviceDate, -3);
 }
 
 /**

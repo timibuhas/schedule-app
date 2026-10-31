@@ -17,7 +17,7 @@ Aplicație web pentru programarea echipei de producție live a bisericii.
 | Limită maximă | Un membru nu se poate înscrie peste maxim (ca să rămână loc și pentru ceilalți). Administratorul poate depăși limita. |
 | O singură poziție pe program | Poți face ambele programe din aceeași zi, dar nu două poziții în același program. |
 | Lună deschisă | Membrii văd și se înscriu doar în luna curentă. Administratorul poate deschide mai devreme luna următoare („Deschide de acum…”). La lansare, noiembrie 2026 este deschis, pentru că octombrie e aproape terminat. |
-| Retragere | Membrul se poate retrage singur cu cel puțin 3 zile înainte (până joi, pentru duminică). După aceea, doar administratorul îl poate muta. |
+| Retragere | Membrul se poate retrage singur oricând, până în ziua programului inclusiv. |
 | Membri noi | Se înregistrează cu nume, **nume de utilizator** și parolă (telefonul pentru SMS se adaugă apoi în Profil sau de către administrator) și așteaptă aprobarea unui administrator. Primul cont creat devine automat administrator. |
 | Poziția Live | Doar membrii marcați de administrator („Poate fi pe poziția Live”, pagina Membri). Turele Live se împart egal între ei, iar fiecare face și camere: nu poate sta doar pe Live. Ceilalți membri stau doar la camere. |
 | Rotația camerelor | Fiecare membru alternează Camera față / mijloc / spate: se poate înscrie doar la camera la care a fost cel mai rar în luna respectivă (de exemplu 2-1-1, niciodată de 4 ori aceeași). Completarea automată respectă aceeași regulă. |

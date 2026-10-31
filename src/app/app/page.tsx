@@ -14,7 +14,7 @@ import { requireUser } from "@/lib/auth";
 import { addMonths, formatDayLong, monthLabel, monthName, todayKey } from "@/lib/dates";
 import { POSITION_LABELS } from "@/lib/positions";
 import { emptyCount, isCameraInRotation, type MemberCount } from "@/lib/quota";
-import { canWithdraw, getMonthData, visibleMemberMonths, type ServiceView } from "@/lib/schedule";
+import { getMonthData, visibleMemberMonths, type ServiceView } from "@/lib/schedule";
 import { getSettings } from "@/lib/settings";
 
 export default async function ProgramPage({ searchParams }: { searchParams: Promise<{ luna?: string; trecute?: string }> }) {
@@ -81,7 +81,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
           {groupByDate(shown).map(([date, services]) => (
             <DayCard key={date} date={date} today={today}>
               {services.map((s) => (
-                <ServiceCard key={s.id} service={s} userId={user.id} canDirect={user.canDirect} count={myCount} past={date < today} today={today} />
+                <ServiceCard key={s.id} service={s} userId={user.id} canDirect={user.canDirect} count={myCount} past={date < today} />
               ))}
             </DayCard>
           ))}
@@ -97,13 +97,12 @@ function groupByDate(services: ServiceView[]): [string, ServiceView[]][] {
   return [...map];
 }
 
-function ServiceCard({ service, userId, canDirect, count, past, today }: {
+function ServiceCard({ service, userId, canDirect, count, past }: {
   service: ServiceView;
   userId: string;
   canDirect: boolean;
   count: MemberCount;
   past: boolean;
-  today: string;
 }) {
   const iAmIn = service.slots.some((x) => x.assignment?.userId === userId);
   return (
@@ -125,7 +124,7 @@ function ServiceCard({ service, userId, canDirect, count, past, today }: {
                   <span className={`text-sm ${mine ? "font-bold text-brand-800" : "font-semibold text-slate-900"}`}>
                     {mine ? "Tu" : assignment.userName}
                   </span>
-                  {mine && !past && canWithdraw(service.date, today) && (
+                  {mine && !past && (
                     <ActionForm
                       action={withdraw}
                       confirm={{

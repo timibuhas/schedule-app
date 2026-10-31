@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { readProfileFields } from "@/lib/profile";
 import { POSITIONS } from "@/lib/positions";
 import { emptyCount, signUpBlockReason } from "@/lib/quota";
-import { canWithdraw, getMonthData, isMonthVisible } from "@/lib/schedule";
+import { getMonthData, isMonthVisible } from "@/lib/schedule";
 import { getSettings } from "@/lib/settings";
 
 function revalidateSchedule() {
@@ -63,9 +63,7 @@ export async function withdraw(_prev: ActionState, formData: FormData): Promise<
     include: { service: true },
   });
   if (!assignment || assignment.userId !== user.id) return { error: "Înscrierea nu a fost găsită." };
-  if (!canWithdraw(dayKey(assignment.service.date))) {
-    return { error: "Nu te mai poți retrage cu mai puțin de 3 zile înainte. Vorbește cu un administrator." };
-  }
+  if (dayKey(assignment.service.date) < todayKey()) return { error: "Programul a trecut deja." };
   await db.assignment.delete({ where: { id: assignment.id } });
   revalidateSchedule();
   return { ok: "Te-ai retras din tură." };
