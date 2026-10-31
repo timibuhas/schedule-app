@@ -10,7 +10,7 @@ import { db } from "@/lib/db";
 import { readProfileFields } from "@/lib/profile";
 import { POSITIONS } from "@/lib/positions";
 import { emptyCount, signUpBlockReason } from "@/lib/quota";
-import { getMonthData, isMonthVisible } from "@/lib/schedule";
+import { freeLiveSlots, getMonthData, isMonthVisible } from "@/lib/schedule";
 import { getSettings } from "@/lib/settings";
 
 function revalidateSchedule() {
@@ -36,7 +36,8 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   }
 
   const month = await getMonthData(monthKeyOf(date));
-  const reason = signUpBlockReason(month.counts[user.id] ?? emptyCount(), position, month.quota, user.canDirect);
+  const freeLive = freeLiveSlots(month.services, user.id, today);
+  const reason = signUpBlockReason(month.counts[user.id] ?? emptyCount(), position, month.quota, user.canDirect, freeLive);
   if (reason) return { error: reason };
 
   try {

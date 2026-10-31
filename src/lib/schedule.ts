@@ -105,6 +105,15 @@ export async function getMonthData(monthKey: string): Promise<MonthData> {
   };
 }
 
+/** Live positions this member could still take: free, not past, and in a programme they aren't already in. */
+export function freeLiveSlots(services: ServiceView[], userId: string, today: string = todayKey()): number {
+  return services.filter((s) =>
+    s.date >= today &&
+    s.slots.some((x) => x.position === "DIRECTOR" && !x.assignment) &&
+    !s.slots.some((x) => x.assignment?.userId === userId),
+  ).length;
+}
+
 /** Per-member role counts over a date range. */
 export async function getRoleHistory(from: Date, to: Date): Promise<Record<string, MemberCount>> {
   const rows = await db.assignment.findMany({

@@ -42,9 +42,12 @@ export function computeQuota(activeServices: number, activeMembers: number, dire
   };
 }
 
-/** Camera shifts a member may take: Live-capable members keep room for their Live share. */
-export function cameraMaxFor(quota: MonthQuota, canDirect: boolean): number {
-  return canDirect ? quota.max - quota.directorMin : quota.max;
+/**
+ * Camera shifts a member may take: Live-capable members keep room for their Live share,
+ * but only as much of it as they can still get (`director` taken + `freeLive` still open).
+ */
+export function cameraMaxFor(quota: MonthQuota, canDirect: boolean, director = 0, freeLive = Infinity): number {
+  return canDirect ? quota.max - Math.min(quota.directorMin, director + freeLive) : quota.max;
 }
 
 export interface MemberCount {
@@ -72,7 +75,7 @@ export function isCameraInRotation(count: MemberCount, position: Position): bool
 }
 
 /** Returns an error message (Romanian) when the member may not take this position, otherwise null. */
-export function signUpBlockReason(count: MemberCount, position: Position, quota: MonthQuota, canDirect: boolean): string | null {
+export function signUpBlockReason(count: MemberCount, position: Position, quota: MonthQuota, canDirect: boolean, freeLive = Infinity): string | null {
   if (position === "DIRECTOR" && !canDirect) {
     return "Poziția Live este doar pentru membrii desemnați de administrator.";
   }
@@ -85,7 +88,7 @@ export function signUpBlockReason(count: MemberCount, position: Position, quota:
     }
     return null;
   }
-  const cameraMax = cameraMaxFor(quota, canDirect);
+  const cameraMax = cameraMaxFor(quota, canDirect, count.director, freeLive);
   if (count.camera >= cameraMax) {
     return `Ai atins numărul maxim de ture la camere luna aceasta (${cameraMax}). Alege poziția Live.`;
   }

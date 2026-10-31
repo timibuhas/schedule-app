@@ -6,7 +6,7 @@ import { adminAlertDate, adminAlertMessage, reminderDates, reminderMessage, warn
 import { localPhone, normalizePhone } from "./phone";
 import { POSITIONS } from "./positions";
 import { addToCount, cameraMaxFor, computeQuota, emptyCount, isCameraInRotation, signUpBlockReason, type MemberCount } from "./quota";
-import { isMonthVisible, memberMonths } from "./schedule";
+import { freeLiveSlots, isMonthVisible, memberMonths, type ServiceView } from "./schedule";
 import { toGsm } from "./sms";
 import { decryptFromGateway, encryptForGateway } from "./sms-crypto";
 import { normalizeUsername } from "./username";
@@ -101,6 +101,32 @@ describe("quota", () => {
   it("blocks above the monthly maximum", () => {
     const q = computeQuota(8, 8, 4);
     expect(signUpBlockReason(cnt(0, 2, 1, 1), "CAMERA_2", q, false)).toMatch(/maxim de ture pe lună/);
+  });
+  it("releases the reserved Live shifts once Live is full, so the member can still reach the minimum", () => {
+    const q = computeQuota(10, 8, 4); // 5 shifts each, Live 2-3: others can take 3 + 3 + 3, leaving only 1
+    expect(q).toMatchObject({ min: 5, max: 5, directorMin: 2, directorMax: 3 });
+    expect(signUpBlockReason(cnt(1, 1, 1, 1), "CAMERA_1", q, true, 1)).toMatch(/Alege poziția Live/);
+    expect(signUpBlockReason(cnt(1, 1, 1, 1), "CAMERA_1", q, true, 0)).toBeNull();
+    expect(signUpBlockReason(cnt(1, 2, 1, 1), "CAMERA_2", q, true, 0)).toMatch(/maxim de ture pe lună/);
+    expect(signUpBlockReason(cnt(0, 2, 2, 1), "CAMERA_3", q, true, 0)).toMatch(/maxim de ture pe lună/);
+  });
+  it("counts only the Live positions the member can still take", () => {
+    const service = (id: string, date: string, liveUser: string | null, cameraUser: string | null): ServiceView => ({
+      id, date, time: "10:00", note: null,
+      slots: [
+        { position: "DIRECTOR", assignment: liveUser ? { id: `${id}-l`, userId: liveUser, userName: liveUser, byAdmin: false } : null },
+        { position: "CAMERA_1", assignment: cameraUser ? { id: `${id}-c`, userId: cameraUser, userName: cameraUser, byAdmin: false } : null },
+      ],
+    });
+    const services = [
+      service("past", "2026-11-01", null, null),
+      service("taken", "2026-11-15", "other", null),
+      service("mine", "2026-11-15", null, "me"),
+      service("open", "2026-11-22", null, "other"),
+    ];
+    expect(freeLiveSlots(services, "me", "2026-11-10")).toBe(1);
+    expect(freeLiveSlots(services, "other", "2026-11-10")).toBe(1);
+    expect(freeLiveSlots(services, "me", "2026-10-30")).toBe(2);
   });
 });
 
