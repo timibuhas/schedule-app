@@ -35,11 +35,22 @@ class StpsMessageProvider implements SmsProvider {
     try {
       const res = await fetch(`${this.baseUrl}/message`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${this.token}`,
+          "Content-Type": "application/json",
+          // Cloudflare's Browser Integrity Check challenges requests without a meaningful User-Agent.
+          "User-Agent": "GenezaLive/1.0",
+        },
         body: JSON.stringify({ to: localPhone(phone), text: toGsm(message) }),
         cache: "no-store",
       });
-      const body = (await res.text()).trim();
+      let body = (await res.text()).trim();
+      // An HTML page instead of JSON means Cloudflare blocked the request before it reached the service.
+      if (body.startsWith("<")) {
+        body = /Just a moment|challenge/i.test(body)
+          ? "blocat de verificarea anti-bot Cloudflare (permite /message în regulile WAF ale domeniului)"
+          : "răspuns HTML neașteptat (probabil Cloudflare)";
+      }
       // 200 = sent, 202 = still queued (will be sent, don't retry); 207/502 = failed.
       return { ok: res.status === 200 || res.status === 202, response: `HTTP ${res.status} ${body}`.slice(0, 500) };
     } catch (err) {
