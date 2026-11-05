@@ -318,5 +318,5 @@ export async function sendTestSms(_prev: ActionState, formData: FormData): Promi
     dedupeKey: null,
   });
   revalidatePath("/admin/sms");
-  return res.status === "trimis" ? { ok: "SMS trimis către telefonul gateway." } : { error: `Trimitere eșuată: ${res.response ?? ""}` };
+  return res.status === "trimis" ? { ok: "SMS trimis către serviciul de SMS." } : { error: `Trimitere eșuată: ${res.response ?? ""}` };
 }

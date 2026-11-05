@@ -29,7 +29,7 @@ export function reminderMessage(name: string, date: string, items: { time: strin
     .sort((a, b) => a.time.localeCompare(b.time))
     .map((i) => `${i.time} ${POSITION_LABELS[i.position]}`)
     .join(", ");
-  return `Salut ${firstName(name)}! Esti programat ${weekdayName(date)} ${formatDayShort(date)}: ${list}. Multumim!`;
+  return `Salut ${firstName(name)}! Esti programat ${weekdayName(date)} ${formatDayShort(date)}: ${list}.`;
 }
 
 export function warningMessage(name: string, taken: number, required: number, monthKey: string, url: string): string {

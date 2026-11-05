@@ -1,5 +1,4 @@
 import { localPhone } from "./phone";
-import { encryptForGateway } from "./sms-crypto";
 
 export interface SmsResult {
   ok: boolean;
@@ -10,8 +9,6 @@ export interface SmsProvider {
   name: string;
   /** False when no real provider is configured (messages are only logged) */
   configured: boolean;
-  /** True when messages are end-to-end encrypted (only the phone gateway supports it) */
-  encrypted?: boolean;
   send(phone: string, message: string): Promise<SmsResult>;
 }
 
@@ -25,76 +22,26 @@ export function toGsm(text: string): string {
 }
 
 /**
- * An Android phone running "SMS Gateway for Android" (sms-gate.app), reached through its cloud relay.
- * Credentials are the username/password shown in the phone app (Cloud server). API: POST /messages.
- * With a passphrase (the same one set in the phone app), text and number are end-to-end encrypted.
+ * STPS.Message: a self-hosted service that sends through a USB modem on a Digi SIM.
+ * Token from its admin panel (Applications → Generate token). API: POST /message.
+ * It wants 07XXXXXXXX numbers and waits up to 30 s; "queued" messages are still sent later.
  */
-class SmsGateProvider implements SmsProvider {
-  name = "Telefon Android (SMS Gateway)";
+class StpsMessageProvider implements SmsProvider {
+  name = "STPS.Message (modem Digi)";
   configured = true;
-  constructor(
-    private username: string,
-    private password: string,
-    private baseUrl: string,
-    private passphrase?: string,
-  ) {}
-
-  get encrypted(): boolean {
-    return !!this.passphrase;
-  }
+  constructor(private token: string, private baseUrl: string) {}
 
   async send(phone: string, message: string): Promise<SmsResult> {
     try {
-      const res = await fetch(`${this.baseUrl}/messages`, {
+      const res = await fetch(`${this.baseUrl}/message`, {
         method: "POST",
-        headers: {
-          Authorization: `Basic ${Buffer.from(`${this.username}:${this.password}`).toString("base64")}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          ...this.payload(phone, toGsm(message)),
-          // If the phone is offline, give up after a day instead of sending a stale reminder later.
-          ttl: 24 * 60 * 60,
-        }),
+        headers: { Authorization: `Bearer ${this.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ to: localPhone(phone), text: toGsm(message) }),
         cache: "no-store",
       });
       const body = (await res.text()).trim();
-      // 202 = accepted and queued for the phone (state "Pending"); the phone then sends it.
-      return { ok: res.status === 202 || res.ok, response: `HTTP ${res.status} ${body}`.slice(0, 500) };
-    } catch (err) {
-      return { ok: false, response: `Eroare rețea: ${(err as Error).message}` };
-    }
-  }
-
-  /** Text and recipient, encrypted when a passphrase is set (the relay then can't read either). */
-  private payload(phone: string, text: string) {
-    if (!this.passphrase) return { textMessage: { text }, phoneNumbers: [phone] };
-    return {
-      textMessage: { text: encryptForGateway(text, this.passphrase) },
-      phoneNumbers: [encryptForGateway(phone, this.passphrase)],
-      isEncrypted: true,
-    };
-  }
-}
-
-class SmsLinkProvider implements SmsProvider {
-  name = "SMSLink.ro";
-  configured = true;
-  constructor(private connectionId: string, private password: string) {}
-
-  async send(phone: string, message: string): Promise<SmsResult> {
-    const params = new URLSearchParams({
-      connection_id: this.connectionId,
-      password: this.password,
-      to: localPhone(phone),
-      message: toGsm(message),
-    });
-    try {
-      const res = await fetch(`https://secure.smslink.ro/sms/gateway/communicate/index.php?${params}`, {
-        cache: "no-store",
-      });
-      const body = (await res.text()).trim();
-      return { ok: res.ok && body.startsWith("MESSAGE"), response: body.slice(0, 500) };
+      // 200 = sent, 202 = still queued (will be sent, don't retry); 207/502 = failed.
+      return { ok: res.status === 200 || res.status === 202, response: `HTTP ${res.status} ${body}`.slice(0, 500) };
     } catch (err) {
       return { ok: false, response: `Eroare rețea: ${(err as Error).message}` };
     }
@@ -110,13 +57,11 @@ class ConsoleSmsProvider implements SmsProvider {
   }
 }
 
-/** The phone gateway if configured, else SMSLink, else messages are only printed to the server log. */
+/** STPS.Message if configured, else messages are only printed to the server log. */
 export function getSmsProvider(): SmsProvider {
-  const { SMSGATE_USERNAME, SMSGATE_PASSWORD, SMSGATE_URL, SMSGATE_PASSPHRASE, SMSLINK_CONNECTION_ID, SMSLINK_PASSWORD } = process.env;
-  if (SMSGATE_USERNAME && SMSGATE_PASSWORD) {
-    const baseUrl = (SMSGATE_URL || "https://api.sms-gate.app/3rdparty/v1").replace(/\/$/, "");
-    return new SmsGateProvider(SMSGATE_USERNAME, SMSGATE_PASSWORD, baseUrl, SMSGATE_PASSPHRASE || undefined);
-  }
-  if (SMSLINK_CONNECTION_ID && SMSLINK_PASSWORD) return new SmsLinkProvider(SMSLINK_CONNECTION_ID, SMSLINK_PASSWORD);
-  return new ConsoleSmsProvider();
+  const { STPS_MESSAGE_TOKEN, STPS_MESSAGE_URL } = process.env;
+  if (!STPS_MESSAGE_TOKEN) return new ConsoleSmsProvider();
+  // Accept the base URL with or without the trailing "/message".
+  const baseUrl = (STPS_MESSAGE_URL || "https://message.data-stream-production.com").replace(/\/+$/, "").replace(/\/message$/, "");
+  return new StpsMessageProvider(STPS_MESSAGE_TOKEN, baseUrl);
 }

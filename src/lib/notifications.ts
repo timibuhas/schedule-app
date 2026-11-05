@@ -126,9 +126,8 @@ export async function planWarnings(month: string, today: string): Promise<Planne
 
 export async function sendAll(planned: PlannedSms[], dryRun: boolean): Promise<SentSms[]> {
   if (dryRun) return planned.map((p) => ({ ...p, status: "simulare" }));
-  const results: SentSms[] = [];
-  for (const p of planned) results.push(await sendSms(p));
-  return results;
+  // In parallel: a send can wait up to 30 s for the modem, and the cron job only has 60 s.
+  return Promise.all(planned.map(sendSms));
 }
 
 export async function runDaily(opts: { today?: string; dryRun?: boolean } = {}): Promise<{ today: string; smsEnabled: boolean; results: SentSms[] }> {

@@ -38,16 +38,13 @@ export default async function SmsPage() {
       <PageHeader title="SMS" />
 
       {provider.configured ? (
-        <Alert kind={provider.encrypted ? "success" : "warning"}>
-          Trimitere prin: <b>{provider.name}</b>.{" "}
-          {provider.encrypted
-            ? "Mesajele și numerele sunt criptate end-to-end."
-            : "Mesajele și numerele NU sunt criptate: setează SMSGATE_PASSPHRASE (aceeași frază ca în aplicația de pe telefon)."}
+        <Alert kind="success">
+          Trimitere prin: <b>{provider.name}</b>.
         </Alert>
       ) : (
         <Alert kind="warning">
-          Telefonul gateway nu este conectat: SMS-urile nu ajung la nimeni. Setează <code>SMSGATE_USERNAME</code> și{" "}
-          <code>SMSGATE_PASSWORD</code> (din aplicația de pe telefon) în Vercel, apoi Redeploy.
+          Serviciul de SMS nu este configurat: SMS-urile nu ajung la nimeni. Setează <code>STPS_MESSAGE_TOKEN</code> (din
+          panoul STPS.Message) în Vercel, apoi Redeploy.
         </Alert>
       )}
 

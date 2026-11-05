@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { runDaily } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
-// Sending goes one message at a time through the phone gateway; leave room for a busy day.
+// The SMS service can wait up to 30 s for its modem; leave room for a busy day.
 export const maxDuration = 60;
 
 /**
