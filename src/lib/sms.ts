@@ -29,7 +29,7 @@ export function toGsm(text: string): string {
 class StpsMessageProvider implements SmsProvider {
   name = "STPS.Message (modem Digi)";
   configured = true;
-  constructor(private token: string, private baseUrl: string) {}
+  constructor(private token: string, private baseUrl: string, private clientKey?: string) {}
 
   async send(phone: string, message: string): Promise<SmsResult> {
     try {
@@ -38,8 +38,9 @@ class StpsMessageProvider implements SmsProvider {
         headers: {
           Authorization: `Bearer ${this.token}`,
           "Content-Type": "application/json",
-          // Cloudflare's Browser Integrity Check challenges requests without a meaningful User-Agent.
           "User-Agent": "GenezaLive/1.0",
+          // Cloudflare lets requests with this key past its bot check (Vercel is a datacenter); the service ignores it.
+          ...(this.clientKey ? { "x-stps-client": this.clientKey } : {}),
         },
         body: JSON.stringify({ to: localPhone(phone), text: toGsm(message) }),
         cache: "no-store",
@@ -48,7 +49,7 @@ class StpsMessageProvider implements SmsProvider {
       // An HTML page instead of JSON means Cloudflare blocked the request before it reached the service.
       if (body.startsWith("<")) {
         body = /Just a moment|challenge/i.test(body)
-          ? "blocat de verificarea anti-bot Cloudflare (permite /message în regulile WAF ale domeniului)"
+          ? "blocat de verificarea anti-bot Cloudflare (verifică STPS_CLIENT_KEY)"
           : "răspuns HTML neașteptat (probabil Cloudflare)";
       }
       // 200 = sent, 202 = still queued (will be sent, don't retry); 207/502 = failed.
@@ -70,9 +71,9 @@ class ConsoleSmsProvider implements SmsProvider {
 
 /** STPS.Message if configured, else messages are only printed to the server log. */
 export function getSmsProvider(): SmsProvider {
-  const { STPS_MESSAGE_TOKEN, STPS_MESSAGE_URL } = process.env;
+  const { STPS_MESSAGE_TOKEN, STPS_MESSAGE_URL, STPS_CLIENT_KEY } = process.env;
   if (!STPS_MESSAGE_TOKEN) return new ConsoleSmsProvider();
   // Accept the base URL with or without the trailing "/message".
   const baseUrl = (STPS_MESSAGE_URL || "https://message.data-stream-production.com").replace(/\/+$/, "").replace(/\/message$/, "");
-  return new StpsMessageProvider(STPS_MESSAGE_TOKEN, baseUrl);
+  return new StpsMessageProvider(STPS_MESSAGE_TOKEN, baseUrl, STPS_CLIENT_KEY || undefined);
 }

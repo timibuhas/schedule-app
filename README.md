@@ -59,6 +59,7 @@ git push -u origin main
 | `CRON_SECRET` | text aleatoriu lung; protejează job-ul zilnic de SMS |
 | `STPS_MESSAGE_TOKEN` | tokenul aplicației din panoul STPS.Message (vezi pasul 4) |
 | `STPS_MESSAGE_URL` | `https://message.data-stream-production.com` |
+| `STPS_CLIENT_KEY` | cheia de client de la administratorul STPS.Message (fără ea, Cloudflare blochează cererile venite de pe Vercel) |
 
 3. *Deploy*. La fiecare publicare, tabelele din baza de date se creează sau se actualizează automat.
 4. Deschide aplicația → **Înregistrează-te**. **Primul cont devine administrator** și este activ imediat.
@@ -67,7 +68,7 @@ git push -u origin main
 
 ### 4. SMS prin STPS.Message
 1. În panoul de administrare STPS.Message → **Applications** → înregistrează aplicația → **Generate token** (se afișează o singură dată).
-2. În Vercel adaugă `STPS_MESSAGE_TOKEN`, `STPS_MESSAGE_URL` și `CRON_SECRET`, apoi **Redeploy**.
+2. În Vercel adaugă `STPS_MESSAGE_TOKEN`, `STPS_MESSAGE_URL`, `STPS_CLIENT_KEY` și `CRON_SECRET`, apoi **Redeploy**.
 3. În aplicație: **Admin → SMS → Trimite test**. Dacă primești SMS-ul, pornește **Trimite SMS-uri automate**.
 
 Textele se trimit fără diacritice (încap 160 de caractere într-un SMS). Răspunsul „queued” înseamnă că mesajul e la coadă și va pleca; nu se retrimite.
