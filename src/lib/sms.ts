@@ -49,8 +49,11 @@ class StpsMessageProvider implements SmsProvider {
       // An HTML page instead of JSON means Cloudflare blocked the request before it reached the service.
       if (body.startsWith("<")) {
         body = /Just a moment|challenge/i.test(body)
-          ? "blocat de verificarea anti-bot Cloudflare (verifică STPS_CLIENT_KEY)"
+          ? `blocat de verificarea anti-bot Cloudflare (cheie client ${this.clientKey ? "trimisă" : "LIPSĂ"})`
           : "răspuns HTML neașteptat (probabil Cloudflare)";
+        // The Ray ID lets the Cloudflare admin find this request in Security → Events and see what blocked it.
+        const ray = res.headers.get("cf-ray");
+        if (ray) body += `. Cloudflare Ray ID: ${ray}`;
       }
       // 200 = sent, 202 = still queued (will be sent, don't retry); 207/502 = failed.
       return { ok: res.status === 200 || res.status === 202, response: `HTTP ${res.status} ${body}`.slice(0, 500) };
