@@ -12,7 +12,7 @@ import { TZ } from "@/lib/dates";
 import { db } from "@/lib/db";
 import { localPhone } from "@/lib/phone";
 import { getSettings, type BooleanSetting } from "@/lib/settings";
-import { getSmsProvider } from "@/lib/sms";
+import { clientKeyHint, getSmsProvider } from "@/lib/sms";
 
 const TYPE_LABELS: Record<string, string> = {
   REMINDER: "Reamintire",
@@ -31,6 +31,7 @@ export default async function SmsPage() {
     db.user.count({ where: { role: "MEMBER", status: "ACTIVE", phone: { not: null } } }),
   ]);
   const provider = getSmsProvider();
+  const clientKey = clientKeyHint();
   const fmt = new Intl.DateTimeFormat("ro-RO", { timeZone: TZ, dateStyle: "short", timeStyle: "short" });
 
   return (
@@ -39,7 +40,8 @@ export default async function SmsPage() {
 
       {provider.configured ? (
         <Alert kind="success">
-          Trimitere prin: <b>{provider.name}</b>.
+          Trimitere prin: <b>{provider.name}</b>. Cheie client Cloudflare (<code>STPS_CLIENT_KEY</code>):{" "}
+          <b>{clientKey ?? "lipsește"}</b>.
         </Alert>
       ) : (
         <Alert kind="warning">

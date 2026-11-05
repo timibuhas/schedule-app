@@ -75,5 +75,16 @@ export function getSmsProvider(): SmsProvider {
   if (!STPS_MESSAGE_TOKEN) return new ConsoleSmsProvider();
   // Accept the base URL with or without the trailing "/message".
   const baseUrl = (STPS_MESSAGE_URL || "https://message.data-stream-production.com").replace(/\/+$/, "").replace(/\/message$/, "");
-  return new StpsMessageProvider(STPS_MESSAGE_TOKEN, baseUrl, STPS_CLIENT_KEY || undefined);
+  return new StpsMessageProvider(STPS_MESSAGE_TOKEN.trim(), baseUrl, clean(STPS_CLIENT_KEY));
+}
+
+/** Env values pasted into a dashboard sometimes keep their quotes or a trailing space. */
+function clean(value: string | undefined): string | undefined {
+  return value?.trim().replace(/^["']|["']$/g, "") || undefined;
+}
+
+/** For the admin SMS page: whether the Cloudflare client key is set, and a fingerprint to compare. */
+export function clientKeyHint(): string | null {
+  const key = clean(process.env.STPS_CLIENT_KEY);
+  return key ? `${key.slice(0, 4)}…${key.slice(-4)} (${key.length} caractere)` : null;
 }
