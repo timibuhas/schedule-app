@@ -30,14 +30,17 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const date = dayKey(service.date);
   const today = todayKey();
   if (date < today) return { error: "Programul a trecut deja." };
-  const { monthVisibility } = await getSettings();
+  const { monthVisibility, positionRotation } = await getSettings();
   if (!isMonthVisible(monthKeyOf(date), today, monthVisibility)) {
     return { error: "Înscrierile pentru această lună nu sunt încă deschise." };
   }
 
   const month = await getMonthData(monthKeyOf(date));
   const freeLive = freeLiveSlots(month.services, user.id, today);
-  const reason = signUpBlockReason(month.counts[user.id] ?? emptyCount(), position, month.quota, user.canDirect, freeLive);
+  const reason = signUpBlockReason(month.counts[user.id] ?? emptyCount(), position, month.quota, user.canDirect, {
+    freeLive,
+    rotation: positionRotation,
+  });
   if (reason) return { error: reason };
 
   try {

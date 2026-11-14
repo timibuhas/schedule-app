@@ -104,10 +104,19 @@ describe("quota", () => {
   it("releases the reserved Live shifts once Live is full, so the member can still reach the minimum", () => {
     const q = computeQuota(10, 8, 4); // 5 shifts each, Live 2-3: others can take 3 + 3 + 3, leaving only 1
     expect(q).toMatchObject({ min: 5, max: 5, directorMin: 2, directorMax: 3 });
-    expect(signUpBlockReason(cnt(1, 1, 1, 1), "CAMERA_1", q, true, 1)).toMatch(/Alege poziția Live/);
-    expect(signUpBlockReason(cnt(1, 1, 1, 1), "CAMERA_1", q, true, 0)).toBeNull();
-    expect(signUpBlockReason(cnt(1, 2, 1, 1), "CAMERA_2", q, true, 0)).toMatch(/maxim de ture pe lună/);
-    expect(signUpBlockReason(cnt(0, 2, 2, 1), "CAMERA_3", q, true, 0)).toMatch(/maxim de ture pe lună/);
+    expect(signUpBlockReason(cnt(1, 1, 1, 1), "CAMERA_1", q, true, { freeLive: 1 })).toMatch(/Alege poziția Live/);
+    expect(signUpBlockReason(cnt(1, 1, 1, 1), "CAMERA_1", q, true, { freeLive: 0 })).toBeNull();
+    expect(signUpBlockReason(cnt(1, 2, 1, 1), "CAMERA_2", q, true, { freeLive: 0 })).toMatch(/maxim de ture pe lună/);
+    expect(signUpBlockReason(cnt(0, 2, 2, 1), "CAMERA_3", q, true, { freeLive: 0 })).toMatch(/maxim de ture pe lună/);
+  });
+  it("with rotation off, only the Live permission and the monthly maximum apply", () => {
+    const q = computeQuota(8, 8, 4);
+    const off = { rotation: false };
+    expect(signUpBlockReason(cnt(0, 1, 0, 0), "CAMERA_1", q, false, off)).toBeNull(); // same camera again
+    expect(signUpBlockReason(cnt(2, 0, 0, 0), "DIRECTOR", q, true, off)).toBeNull(); // above the Live share
+    expect(signUpBlockReason(cnt(0, 1, 1, 0), "CAMERA_3", q, true, off)).toBeNull(); // no Live reserved
+    expect(signUpBlockReason(cnt(0, 0, 0, 0), "DIRECTOR", q, false, off)).toMatch(/desemnați/);
+    expect(signUpBlockReason(cnt(0, 4, 0, 0), "CAMERA_1", q, false, off)).toMatch(/maxim de ture pe lună/);
   });
   it("counts only the Live positions the member can still take", () => {
     const service = (id: string, date: string, liveUser: string | null, cameraUser: string | null): ServiceView => ({

@@ -8,6 +8,7 @@ import {
   deleteService,
   saveTemplate,
   setMonthVisibility,
+  setPositionRotation,
   updateService,
 } from "@/app/actions/admin";
 import { ActionForm } from "@/components/ActionForm";
@@ -21,6 +22,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { Popover } from "@/components/Popover";
 import { StatTile } from "@/components/StatTile";
 import { SubmitButton } from "@/components/SubmitButton";
+import { SwitchButton } from "@/components/SwitchButton";
 import { Tabs } from "@/components/Tabs";
 import { requireAdmin } from "@/lib/auth";
 import { capitalize, formatDayLong, isValidMonthKey, monthKeyOf, monthName, RO_WEEKDAYS, todayKey } from "@/lib/dates";
@@ -351,27 +353,40 @@ function AssignCard({ service, members }: { service: ServiceView; members: Membe
 
 function TemplateTab({ settings }: { settings: AppSettings }) {
   return (
-    <section className="card">
-      <h3 className="mb-1 font-bold text-slate-900">Program implicit pentru lunile noi</h3>
-      <p className="mb-4 text-sm text-slate-600">
-        Scrie orele pentru fiecare zi, separate prin virgulă (ex: 10:00, 17:00). Lasă gol zilele fără program. Se aplică doar lunilor
-        care nu au fost încă deschise; programele existente le modifici din tabul <b>Programări</b>.
-      </p>
-      <ActionForm action={saveTemplate} feedback="inline" className="space-y-3">
-        {WEEK_ORDER.map((wd) => (
-          <div key={wd} className="grid grid-cols-[6.5rem_1fr] items-center gap-3">
-            <label htmlFor={`day${wd}`} className="text-sm font-semibold text-slate-800">{capitalize(RO_WEEKDAYS[wd])}</label>
-            <input
-              id={`day${wd}`}
-              name={`day${wd}`}
-              defaultValue={settings.template.filter((t) => t.weekday === wd).map((t) => t.time).join(", ")}
-              placeholder="fără program"
-              className="input"
-            />
-          </div>
-        ))}
-        <SubmitButton>Salvează programul implicit</SubmitButton>
-      </ActionForm>
-    </section>
+    <>
+      <section className="card">
+        <h3 className="mb-1 font-bold text-slate-900">Reguli de înscriere</h3>
+        <ActionForm action={setPositionRotation}>
+          <input type="hidden" name="value" value={settings.positionRotation ? "0" : "1"} />
+          <SwitchButton
+            checked={settings.positionRotation}
+            label="Rotația pozițiilor"
+            description="Pornit: fiecare membru alternează camerele, iar membrii de pe Live împart egal Live și camere. Oprit: membrii aleg orice poziție (Live doar cei desemnați), în limita turelor pe lună."
+          />
+        </ActionForm>
+      </section>
+      <section className="card">
+        <h3 className="mb-1 font-bold text-slate-900">Program implicit pentru lunile noi</h3>
+        <p className="mb-4 text-sm text-slate-600">
+          Scrie orele pentru fiecare zi, separate prin virgulă (ex: 10:00, 17:00). Lasă gol zilele fără program. Se aplică doar lunilor
+          care nu au fost încă deschise; programele existente le modifici din tabul <b>Programări</b>.
+        </p>
+        <ActionForm action={saveTemplate} feedback="inline" className="space-y-3">
+          {WEEK_ORDER.map((wd) => (
+            <div key={wd} className="grid grid-cols-[6.5rem_1fr] items-center gap-3">
+              <label htmlFor={`day${wd}`} className="text-sm font-semibold text-slate-800">{capitalize(RO_WEEKDAYS[wd])}</label>
+              <input
+                id={`day${wd}`}
+                name={`day${wd}`}
+                defaultValue={settings.template.filter((t) => t.weekday === wd).map((t) => t.time).join(", ")}
+                placeholder="fără program"
+                className="input"
+              />
+            </div>
+          ))}
+          <SubmitButton>Salvează programul implicit</SubmitButton>
+        </ActionForm>
+      </section>
+    </>
   );
 }

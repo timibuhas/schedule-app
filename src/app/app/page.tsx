@@ -22,7 +22,8 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
   if (user.role === "ADMIN") redirect("/admin/program");
   const { luna, trecute } = await searchParams;
   const today = todayKey();
-  const months = await visibleMemberMonths(today, (await getSettings()).monthVisibility);
+  const { monthVisibility, positionRotation } = await getSettings();
+  const months = await visibleMemberMonths(today, monthVisibility);
   if (months.length === 0) {
     return (
       <>
@@ -81,7 +82,7 @@ export default async function ProgramPage({ searchParams }: { searchParams: Prom
           {groupByDate(shown).map(([date, services]) => (
             <DayCard key={date} date={date} today={today}>
               {services.map((s) => (
-                <ServiceCard key={s.id} service={s} userId={user.id} canDirect={user.canDirect} count={myCount} past={date < today} />
+                <ServiceCard key={s.id} service={s} userId={user.id} canDirect={user.canDirect} count={myCount} past={date < today} rotation={positionRotation} />
               ))}
             </DayCard>
           ))}
@@ -97,12 +98,13 @@ function groupByDate(services: ServiceView[]): [string, ServiceView[]][] {
   return [...map];
 }
 
-function ServiceCard({ service, userId, canDirect, count, past }: {
+function ServiceCard({ service, userId, canDirect, count, past, rotation }: {
   service: ServiceView;
   userId: string;
   canDirect: boolean;
   count: MemberCount;
   past: boolean;
+  rotation: boolean;
 }) {
   const iAmIn = service.slots.some((x) => x.assignment?.userId === userId);
   return (
@@ -145,7 +147,7 @@ function ServiceCard({ service, userId, canDirect, count, past }: {
                 <span className="text-sm text-slate-600">Liber</span>
               ) : position === "DIRECTOR" && !canDirect ? (
                 <span className="text-right text-sm text-slate-600">Liber · doar membrii desemnați</span>
-              ) : position !== "DIRECTOR" && !isCameraInRotation(count, position) ? (
+              ) : rotation && position !== "DIRECTOR" && !isCameraInRotation(count, position) ? (
                 <span className="text-right text-sm text-slate-600">Liber · alege altă cameră</span>
               ) : (
                 <ActionForm action={signUp}>

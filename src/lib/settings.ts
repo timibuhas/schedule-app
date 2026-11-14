@@ -12,14 +12,16 @@ export interface AppSettings {
   monthVisibility: MonthVisibility;
   /** Weekly programmes used when a new month is generated */
   template: TemplateSlot[];
+  /** Members must vary their positions: camera rotation and the Live/camera split */
+  positionRotation: boolean;
 }
 
-export type BooleanSetting = "smsEnabled" | "reminderDayBefore";
+export type BooleanSetting = "smsEnabled" | "reminderDayBefore" | "positionRotation";
 
 // Legacy "openedMonth": November 2026 was opened early at launch (October was almost over).
 // It still counts as shown unless the admin switched that month explicitly.
 // SMS notifications are off until an admin turns them on.
-const DEFAULTS: Record<string, string> = { smsEnabled: "0", reminderDayBefore: "0", openedMonth: "2026-11" };
+const DEFAULTS: Record<string, string> = { smsEnabled: "0", reminderDayBefore: "0", positionRotation: "1", openedMonth: "2026-11" };
 
 function parseVisibility(json: string | undefined, legacyOpened: string): MonthVisibility {
   let map: MonthVisibility = {};
@@ -40,6 +42,7 @@ export async function getSettings(): Promise<AppSettings> {
     reminderDayBefore: map.reminderDayBefore === "1",
     monthVisibility: parseVisibility(map.monthVisibility, map.openedMonth),
     template: parseTemplate(map.template),
+    positionRotation: map.positionRotation === "1",
   };
 }
 

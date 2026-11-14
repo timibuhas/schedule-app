@@ -74,14 +74,25 @@ export function isCameraInRotation(count: MemberCount, position: Position): bool
   return count.byPosition[position] <= least;
 }
 
-/** Returns an error message (Romanian) when the member may not take this position, otherwise null. */
-export function signUpBlockReason(count: MemberCount, position: Position, quota: MonthQuota, canDirect: boolean, freeLive = Infinity): string | null {
+/**
+ * Returns an error message (Romanian) when the member may not take this position, otherwise null.
+ * `freeLive`: Live positions the member can still take. `rotation` off drops the camera rotation
+ * and the Live/camera split; only the Live permission and the monthly maximum remain.
+ */
+export function signUpBlockReason(
+  count: MemberCount,
+  position: Position,
+  quota: MonthQuota,
+  canDirect: boolean,
+  { freeLive = Infinity, rotation = true }: { freeLive?: number; rotation?: boolean } = {},
+): string | null {
   if (position === "DIRECTOR" && !canDirect) {
     return "Poziția Live este doar pentru membrii desemnați de administrator.";
   }
   if (count.total >= quota.max) {
     return `Ai atins numărul maxim de ture pe lună (${quota.max}). Lasă loc și celorlalți colegi.`;
   }
+  if (!rotation) return null;
   if (position === "DIRECTOR") {
     if (count.director >= quota.directorMax) {
       return `Ai atins numărul maxim de ture pe poziția Live luna aceasta (${quota.directorMax}). Alege o cameră.`;

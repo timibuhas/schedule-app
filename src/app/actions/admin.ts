@@ -293,6 +293,14 @@ export async function clearMonth(_prev: ActionState, formData: FormData): Promis
 }
 
 
+export async function setPositionRotation(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const on = formData.get("value") === "1";
+  await setSetting("positionRotation", on);
+  revalidateAll();
+  return { ok: on ? "Rotația pozițiilor este pornită." : "Rotația pozițiilor este oprită: membrii aleg orice poziție." };
+}
+
 // ---------- SMS ----------
 
 export async function toggleSmsSetting(_prev: ActionState, formData: FormData): Promise<ActionState> {
