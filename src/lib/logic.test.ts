@@ -118,6 +118,12 @@ describe("quota", () => {
     expect(signUpBlockReason(cnt(0, 0, 0, 0), "DIRECTOR", q, false, off)).toMatch(/desemnați/);
     expect(signUpBlockReason(cnt(0, 4, 0, 0), "CAMERA_1", q, false, off)).toMatch(/maxim de ture pe lună/);
   });
+  it("with the monthly limit off, members can go above the maximum", () => {
+    const q = computeQuota(8, 8, 4);
+    expect(signUpBlockReason(cnt(0, 4, 0, 0), "CAMERA_1", q, false, { rotation: false, monthLimit: false })).toBeNull();
+    expect(signUpBlockReason(cnt(0, 2, 1, 1), "CAMERA_2", q, false, { monthLimit: false })).toBeNull(); // rotation still on
+    expect(signUpBlockReason(cnt(0, 0, 0, 0), "DIRECTOR", q, false, { monthLimit: false })).toMatch(/desemnați/);
+  });
   it("counts only the Live positions the member can still take", () => {
     const service = (id: string, date: string, liveUser: string | null, cameraUser: string | null): ServiceView => ({
       id, date, time: "10:00", note: null,

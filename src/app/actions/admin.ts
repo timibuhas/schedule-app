@@ -13,7 +13,7 @@ import { POSITION_LABELS, POSITIONS } from "@/lib/positions";
 import { ensureMonth, getMonthData, getRoleHistory } from "@/lib/schedule";
 import { sendSms } from "@/lib/notifications";
 import { normalizePhone } from "@/lib/phone";
-import { setMonthVisible, setSetting, setTemplate, type BooleanSetting } from "@/lib/settings";
+import { setMonthVisible, setSetting, setTemplate, type BooleanSetting, type SignUpRule } from "@/lib/settings";
 import { normalizeTime, parseTimes, type TemplateSlot } from "@/lib/template";
 
 function revalidateAll() {
@@ -293,12 +293,16 @@ export async function clearMonth(_prev: ActionState, formData: FormData): Promis
 }
 
 
-export async function setPositionRotation(_prev: ActionState, formData: FormData): Promise<ActionState> {
+const SIGN_UP_RULES: Record<SignUpRule, string> = { positionRotation: "Rotație poziții", monthLimit: "Limită lunară" };
+
+export async function setSignUpRule(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireAdmin();
+  const key = String(formData.get("key")) as SignUpRule;
+  if (!(key in SIGN_UP_RULES)) return { error: "Setare invalidă." };
   const on = formData.get("value") === "1";
-  await setSetting("positionRotation", on);
+  await setSetting(key, on);
   revalidateAll();
-  return { ok: on ? "Rotația pozițiilor este pornită." : "Rotația pozițiilor este oprită: membrii aleg orice poziție." };
+  return { ok: `${SIGN_UP_RULES[key]}: ${on ? "pornită" : "oprită"}.` };
 }
 
 // ---------- SMS ----------

@@ -77,19 +77,19 @@ export function isCameraInRotation(count: MemberCount, position: Position): bool
 /**
  * Returns an error message (Romanian) when the member may not take this position, otherwise null.
  * `freeLive`: Live positions the member can still take. `rotation` off drops the camera rotation
- * and the Live/camera split; only the Live permission and the monthly maximum remain.
+ * and the Live/camera split; `monthLimit` off drops the monthly maximum. The Live permission always applies.
  */
 export function signUpBlockReason(
   count: MemberCount,
   position: Position,
   quota: MonthQuota,
   canDirect: boolean,
-  { freeLive = Infinity, rotation = true }: { freeLive?: number; rotation?: boolean } = {},
+  { freeLive = Infinity, rotation = true, monthLimit = true }: { freeLive?: number; rotation?: boolean; monthLimit?: boolean } = {},
 ): string | null {
   if (position === "DIRECTOR" && !canDirect) {
     return "Poziția Live este doar pentru membrii desemnați de administrator.";
   }
-  if (count.total >= quota.max) {
+  if (monthLimit && count.total >= quota.max) {
     return `Ai atins numărul maxim de ture pe lună (${quota.max}). Lasă loc și celorlalți colegi.`;
   }
   if (!rotation) return null;
@@ -100,7 +100,8 @@ export function signUpBlockReason(
     return null;
   }
   const cameraMax = cameraMaxFor(quota, canDirect, count.director, freeLive);
-  if (count.camera >= cameraMax) {
+  // The camera cap is the monthly maximum minus the Live share, so it goes with the monthly limit.
+  if (monthLimit && count.camera >= cameraMax) {
     return `Ai atins numărul maxim de ture la camere luna aceasta (${cameraMax}). Alege poziția Live.`;
   }
   if (!isCameraInRotation(count, position)) {

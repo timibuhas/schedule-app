@@ -8,7 +8,7 @@ import {
   deleteService,
   saveTemplate,
   setMonthVisibility,
-  setPositionRotation,
+  setSignUpRule,
   updateService,
 } from "@/app/actions/admin";
 import { ActionForm } from "@/components/ActionForm";
@@ -29,7 +29,7 @@ import { capitalize, formatDayLong, isValidMonthKey, monthKeyOf, monthName, RO_W
 import { POSITION_LABELS } from "@/lib/positions";
 import type { MonthQuota } from "@/lib/quota";
 import { getMonthData, isMonthVisible, type MemberSummary, type MonthData, type ServiceView } from "@/lib/schedule";
-import { getSettings, type AppSettings } from "@/lib/settings";
+import { getSettings, type AppSettings, type SignUpRule } from "@/lib/settings";
 
 type Tab = "programari" | "implicit";
 // Monday first, as in the Romanian calendar
@@ -351,19 +351,25 @@ function AssignCard({ service, members }: { service: ServiceView; members: Membe
 
 // ---------- Program implicit ----------
 
+function RuleSwitch({ name, checked, label }: { name: SignUpRule; checked: boolean; label: string }) {
+  return (
+    <ActionForm action={setSignUpRule}>
+      <input type="hidden" name="key" value={name} />
+      <input type="hidden" name="value" value={checked ? "0" : "1"} />
+      <SwitchButton checked={checked} label={label} />
+    </ActionForm>
+  );
+}
+
 function TemplateTab({ settings }: { settings: AppSettings }) {
   return (
     <>
       <section className="card">
         <h3 className="mb-1 font-bold text-slate-900">Reguli de înscriere</h3>
-        <ActionForm action={setPositionRotation}>
-          <input type="hidden" name="value" value={settings.positionRotation ? "0" : "1"} />
-          <SwitchButton
-            checked={settings.positionRotation}
-            label="Rotația pozițiilor"
-            description="Pornit: fiecare membru alternează camerele, iar membrii de pe Live împart egal Live și camere. Oprit: membrii aleg orice poziție (Live doar cei desemnați), în limita turelor pe lună."
-          />
-        </ActionForm>
+        <div className="divide-y divide-slate-100">
+          <RuleSwitch name="positionRotation" checked={settings.positionRotation} label="Rotație poziții" />
+          <RuleSwitch name="monthLimit" checked={settings.monthLimit} label="Limită lunară" />
+        </div>
       </section>
       <section className="card">
         <h3 className="mb-1 font-bold text-slate-900">Program implicit pentru lunile noi</h3>

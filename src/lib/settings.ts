@@ -14,14 +14,17 @@ export interface AppSettings {
   template: TemplateSlot[];
   /** Members must vary their positions: camera rotation and the Live/camera split */
   positionRotation: boolean;
+  /** Members can't sign up for more than the monthly maximum of shifts */
+  monthLimit: boolean;
 }
 
-export type BooleanSetting = "smsEnabled" | "reminderDayBefore" | "positionRotation";
+export type BooleanSetting = "smsEnabled" | "reminderDayBefore" | SignUpRule;
+export type SignUpRule = "positionRotation" | "monthLimit";
 
 // Legacy "openedMonth": November 2026 was opened early at launch (October was almost over).
 // It still counts as shown unless the admin switched that month explicitly.
 // SMS notifications are off until an admin turns them on.
-const DEFAULTS: Record<string, string> = { smsEnabled: "0", reminderDayBefore: "0", positionRotation: "1", openedMonth: "2026-11" };
+const DEFAULTS: Record<string, string> = { smsEnabled: "0", reminderDayBefore: "0", positionRotation: "1", monthLimit: "1", openedMonth: "2026-11" };
 
 function parseVisibility(json: string | undefined, legacyOpened: string): MonthVisibility {
   let map: MonthVisibility = {};
@@ -43,6 +46,7 @@ export async function getSettings(): Promise<AppSettings> {
     monthVisibility: parseVisibility(map.monthVisibility, map.openedMonth),
     template: parseTemplate(map.template),
     positionRotation: map.positionRotation === "1",
+    monthLimit: map.monthLimit === "1",
   };
 }
 

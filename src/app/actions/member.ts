@@ -30,7 +30,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const date = dayKey(service.date);
   const today = todayKey();
   if (date < today) return { error: "Programul a trecut deja." };
-  const { monthVisibility, positionRotation } = await getSettings();
+  const { monthVisibility, positionRotation, monthLimit } = await getSettings();
   if (!isMonthVisible(monthKeyOf(date), today, monthVisibility)) {
     return { error: "Înscrierile pentru această lună nu sunt încă deschise." };
   }
@@ -40,6 +40,7 @@ export async function signUp(_prev: ActionState, formData: FormData): Promise<Ac
   const reason = signUpBlockReason(month.counts[user.id] ?? emptyCount(), position, month.quota, user.canDirect, {
     freeLive,
     rotation: positionRotation,
+    monthLimit,
   });
   if (reason) return { error: reason };
 
